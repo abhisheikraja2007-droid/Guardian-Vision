@@ -1,0 +1,86 @@
+# 🛡️ GUARDIAN VISION: THE 10-MINUTE MASTER PITCH SCRIPT
+# Tone: Elite, Authoritative, Storytelling-Driven
+
+---
+
+## ACT 1: THE INVISIBLE CRISIS (0:00 - 2:30)
+
+(Speaker stands center stage. No slides yet. Darkness/Black screen.)
+
+"On October 29, 2022, in the Itaewon district of Seoul, 159 people lost their lives. They weren't in a fire. There was no bomb. They were simply in a crowd that became a fluid."
+
+(Slide 1: Problem Statement)
+
+"Traditional surveillance failed them. Why? Because of the **Human Cognitive Bottleneck.** Research shows that after just 20 minutes, a security operator’s detection rate for critical incidents drops to near-random chance. We have spent billions on cameras, but we forgot that cameras are only useful if the brain behind them is awake.
+
+But there’s a deeper failure. Legacy systems count heads. They measure **Static Density**. They tell you how many people are in a room. But a high-density crowd in an airport terminal is *safe* if they are all moving toward the gate. A low-density crowd is *lethal* if two groups are in directional conflict at a chokepoint.
+
+**In safety, Mass is a distraction. Momentum is the truth.**"
+
+---
+
+## ACT 2: THE KINETIC ENGINE (2:30 - 5:30)
+
+(Slide 2: The 4-Phase Architecture)
+
+"We didn't build a better camera. We built a **Momentum-Aware AI Safety Engine** called Guardian Vision. We process safety in four distinct, mathematically rigorous phases.
+
+**Phase 1 is High-Fidelity Detection.** We use YOLO11n optimized for the edge. We don't just 'detect'; we execute **Structural Mass Filtering**. We ignore the luggage, the vehicles, and the environmental noise to focus purely on human kinetic data."
+
+(Slide 3: ByteTrack & Identity Persistence)
+
+"**Phase 2 is Probabilistic Persistence.** In a crush, people disappear. They walk behind pillars; they overlap. Traditional AI loses them, and the data resets. We use **ByteTrack** with a **Kalman Filter** state estimation model. Even when YOLO can't see you, our engine predicts your trajectory, maintaining your identity and your safety signature through the chaos."
+
+(Slide 4: The Secret Sauce - Optical Flow)
+
+"**Phase 3 is the Insight.** This is what separates us from every other team in this room. We implement **Sparse Lucas-Kanade Optical Flow**. We extract velocity vectors from every individual. 
+
+We then compute the **Circular Standard Deviation** of those directions. If everyone moves together, the Pressure Score is zero. If the movement becomes 'Chaotic'—if friction begins to form—our **Pressure Score** spikes toward 1.0. We detect the 'Energy' of the stampede before the first person even feels a push."
+
+---
+
+## ACT 3: THE RESILIENT COMMAND (5:30 - 8:30)
+
+(Slide 5: Zero Silent Failures)
+
+"But a safety system that depends on a perfect internet connection is a liability. In a real disaster, the network is the first thing to fail.
+
+Guardian Vision is engineered for **Zero Silent Failures**. We built a **Resiliency Buffer Architecture**. If our connection to the central command drops, the edge node doesn't stop. It queues every alert, every pressure score, and every count into a thread-safe local buffer. Our **Watchdog Daemon** continuously polls the server, flushing the data the microsecond the link is restored. 
+
+We don't believe in 'except: pass'. We believe in guaranteed telemetry."
+
+(Slide 6: Live Demo / Dashboard Walkthrough)
+
+(Switch to Live Dashboard or Video)
+
+"Look at our **Honest Safety Score.** Most dashboards let you 'Ignore' alerts to make the numbers look green. Not ours. In Guardian Vision, an 'Ignored' alert carries a residual risk penalty. The score only recovers when the threat is **Resolved**. 
+
+You’re seeing real-time **Delta-Velocity Surge Detection**. We don’t wait for you to hit 100 people. We watch the *rate* of growth (Delta-Rho / Delta-T). If the crowd is rushing in faster than 0.05 units per second, you get a `VELOCITY_SURGE` alert immediately. We give you minutes of lead time, not seconds."
+
+---
+
+## CONCLUSION: MEASURING MOMENTUM (8:30 - 10:00)
+
+(Slide 7: Roadmap and Impact)
+
+"Our roadmap is clear: **Topological Re-ID** across multiple cameras, **LSTM-based predictive forecasting**, and migration to **NVIDIA TensorRT** for sub-millisecond inference at the edge."
+
+(Slide 8: Closing)
+
+"We benchmarked our logic against **NFPA 101 Global Safety Standards.** We aren't just building 'cool tech'; we are building a regulatory-ready engine for airports, stadiums, and transit hubs."
+
+(Voice goes low, authoritative)
+
+"The era of 'counting heads' is over. The era of measuring crowd physics has begun. Guardian Vision doesn't just watch. It understands. It predicts. And it protects.
+
+Because when momentum takes over... you only have seconds to act. We give you those seconds back.
+
+**Guardian Vision. Measured Safety. Measured Lives.**"
+
+---
+
+### **TECHNICAL DEFENSE CHEAT SHEET (For Q&A):**
+
+1.  **If they ask about accuracy:** "We prioritize kinetic persistence over static mAP. ByteTrack ensures our Pressure Scores are mathematically stable even during temporary occlusions."
+2.  **If they ask about security:** "We utilize standard MJPEG streaming with Bearer Token Authorization headers, ensuring the feed is non-discoverable and secure."
+3.  **If they ask about the 'Why':** "Traditional systems measure mass. We measure kinetic energy via circular directional variance. Physics doesn't lie."

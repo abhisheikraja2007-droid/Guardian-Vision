@@ -1,412 +1,55 @@
-# Guardian Vision
+# 🛡️ Guardian Vision — Real-Time AI Threat & Safety Surveillance System
 
-## 4-Phase AI Crowd Intelligence for Public Safety
+![YOLO11](https://img.shields.io/badge/YOLO11-Ultralytics-00FFFF?style=for-the-badge)
+![FastAPI](https://img.shields.io/badge/FastAPI-Python-009688?style=for-the-badge&logo=fastapi)
+![React](https://img.shields.io/badge/React-Vite-61DAFB?style=for-the-badge&logo=react)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind-CSS-38B2AC?style=for-the-badge&logo=tailwind-css)
 
-Guardian Vision is an AI-powered crowd safety and spatial intelligence platform built for airports, railway stations, stadiums, campuses, festivals, smart-city control rooms, markets, and other high-density public spaces.
+Guardian Vision is an enterprise-grade, edge-deployable AI computer vision platform engineered for real-time safety surveillance, PPE compliance, intruder detection, and hazardous zone monitoring.
 
-The project turns ordinary CCTV, webcam, or IP camera feeds into real-time crowd intelligence. Instead of using cameras only for passive recording, Guardian Vision detects people, estimates crowd density, separates the scene into risk zones, identifies pressure buildup, generates alerts, and gives operators a dashboard for fast response.
+---
 
-## Project Vision
+## 📌 Core Features
+- **Next-Gen YOLO Inference**: Leverages custom-tuned YOLO11 and YOLOv8 models (`yolo11n.pt`, `yolov8n.pt`) with OpenCV video stream decoders.
+- **Multi-Object Tracking**: Custom DeepSORT / ByteTrack tracking profile (`custom_tracker.yaml`) for zero-flicker entity tracking across occlusions.
+- **Incident Logging & Alert Dispatch**: Automated snapshot capture, PDF evidence compilation (`evidence_news.pdf`), and webhook alert notifications.
+- **High-Performance Command Center**: Modern React + Vite dashboard displaying multi-camera feeds, live telemetry, and threat severity tiers.
+- **Containerized Edge Deployment**: Complete Docker Compose setup with GPU pass-through support.
 
-The vision of Guardian Vision is to become an intelligent safety layer for crowded public spaces.
+---
 
-In many real-world emergencies, the problem is not that cameras are absent. The problem is that camera feeds are passive, overloaded, and watched manually. Operators often notice danger only after the crowd has already become unstable.
-
-Guardian Vision changes this by making cameras active safety sensors. It helps authorities answer:
-
-> Where is crowd risk forming right now, how fast is it increasing, and what action should be taken first?
-
-The long-term goal is to support safer public events, smarter urban infrastructure, and faster emergency decision-making through edge AI and cloud-connected dashboards.
-
-## Problem Statement
-
-Crowded public areas are difficult to monitor manually. A single control room may have dozens of camera feeds, but only a few people watching them. Traditional CCTV systems show video, but they do not explain:
-
-- How many people are present.
-- Which zone is overcrowded.
-- Whether density is increasing dangerously.
-- Whether people are moving into a bottleneck.
-- Whether a crowd surge may happen.
-- Which alert needs immediate response.
-
-This delay can lead to panic, stampedes, injuries, blocked exits, poor evacuation, and slow emergency response.
-
-## What Guardian Vision Solves
-
-Guardian Vision solves the gap between video surveillance and real-time crowd intelligence.
-
-It helps with:
-
-- Early detection of overcrowding.
-- Reducing manual CCTV monitoring overload.
-- Zone-wise crowd risk analysis.
-- Double-count reduction using centroid tracking.
-- Live crowd density and pressure monitoring.
-- Faster incident reporting.
-- Alert prioritization.
-- Emergency protocol activation.
-- Safer operations for public spaces and events.
-
-## Solution Overview
-
-Guardian Vision combines three major systems:
-
-1. **Edge AI Detector**  
-   A Python YOLO-based detector processes camera/video input, detects people, tracks centroids, calculates density, and sends telemetry to the backend.
-
-2. **Backend Intelligence Layer**  
-   A Node.js and Express API stores crowd logs, calculates growth rate, generates alerts, manages incidents, and aggregates dashboard data.
-
-3. **Operator Dashboard**  
-   A React command-center dashboard displays live crowd intelligence, incident reports, emergency workflows, analytics, and response actions.
-
-## 4-Phase AI Model
-
-### Phase 1: High-Fidelity Human Detection
-
-The system uses YOLO-based object detection to identify people in video frames. It focuses on human detection and filters out non-human objects.
-
-### Phase 2: Centroid Tracking and ID Persistence
-
-Each detected person is assigned a centroid. The detector tracks centroid movement across frames to reduce duplicate counting and improve crowd count stability.
-
-### Phase 3: Spatial Zone Segregation
-
-The video frame is divided into four logical zones:
-
-- Zone 1
-- Zone 2
-- Zone 3
-- Zone 4
-
-Each person is mapped to a zone based on centroid position. This allows operators to see not only total crowd count, but exactly where congestion is forming.
-
-### Phase 4: Action Layer
-
-The backend generates alerts and response workflows based on:
-
-- Crowd density
-- People count
-- Growth rate
-- Velocity surge
-- Pressure surge
-- Zone-level risk
-- Manual incident reports
-
-Operators can resolve alerts, ignore alerts, deploy officers, broadcast warnings, send medical support, or activate emergency protocols.
-
-## Key Features
-
-- Real-time AI crowd monitoring dashboard.
-- YOLO-based people detection.
-- Centroid tracking for ID persistence.
-- Four-zone spatial segregation.
-- Crowd density estimation.
-- Zone-wise people count.
-- Pressure score calculation.
-- Growth-rate and velocity surge detection.
-- Crowd cluster alerts.
-- Manual incident reporting.
-- Alert resolution workflow.
-- Emergency protocol page.
-- Analytics dashboard using charts.
-- Edge heartbeat monitoring.
-- Demo simulator for presentations and hackathons.
-- Docker-ready backend.
-- AWS deployment documentation.
-- GitHub Actions CI pipeline.
-
-## Architecture
-
-```mermaid
-flowchart LR
-  Camera["Camera / Video Source"] --> Detector["Python YOLO Edge Detector"]
-  Detector -->|Crowd Logs| API["Express Backend API"]
-  Detector -->|Heartbeat| API
-  API --> DB[("MongoDB / DocumentDB")]
-  API --> Alerts["Alert Engine"]
-  API --> Dashboard["React Dashboard"]
-  Dashboard --> Operator["Safety Operator"]
-  Alerts --> Emergency["Emergency Protocol"]
-```
-
-## Tech Stack
-
-| Layer | Technologies |
-| --- | --- |
-| Frontend | React, Vite, Tailwind CSS, Framer Motion, React Router, Recharts, Boxicons |
-| Backend | Node.js, Express.js, Mongoose, CORS, dotenv |
-| Database | MongoDB locally, Amazon DocumentDB or MongoDB Atlas for production |
-| AI/ML | Python, OpenCV, Ultralytics YOLO, centroid tracking |
-| Cloud | AWS S3, CloudFront, ECS Fargate, ECR, ALB, Secrets Manager, CloudWatch |
-| DevOps | Docker, Docker Compose, GitHub Actions |
-| Documentation | Markdown, Mermaid diagrams |
-
-## Repository Structure
-
+## 📂 Project Structure
 ```text
-Guardian-Vision/
-├── src/                    # React frontend source
-├── server/                 # Express backend source
-├── detector.py             # Python edge AI detector
-├── docs/                   # Architecture, API, deployment, security, testing docs
-├── docker/                 # Docker build files
-├── .github/                # GitHub Actions and repository templates
-├── public/                 # Static frontend assets
-├── assets/                 # Visual and pitch assets
-├── TEXT files/             # Hackathon pitch and planning documents
-├── package.json            # Frontend package metadata
-├── docker-compose.yml      # Local backend + MongoDB setup
-├── .env.example            # Frontend environment example
-├── detector.env.example    # Detector environment example
+GRD/
+├── detector.py             # Core real-time video detection and inference engine
+├── custom_tracker.yaml     # Custom entity tracker configuration
+├── docker-compose.yml      # Multi-service edge deployment stack
+├── yolo11n.pt              # YOLO11 model weights
+├── yolov8n.pt              # YOLOv8 model weights
+├── server/                 # Express backend API & telemetry store
+├── src/                    # React + Vite frontend command center
+├── benchmarks/             # Latency & throughput benchmarking suite
+├── deployment/             # Cloud and edge container manifests
 └── README.md               # Project documentation
 ```
 
-## Prerequisites
+---
 
-- Node.js 18 or newer
-- Python 3.11 or newer
-- MongoDB installed locally, or a MongoDB-compatible cloud URI
-- Docker Desktop, optional
-- Webcam, video file, or IP camera URL
-- YOLO model weights downloaded locally
+## 🚀 Getting Started
 
-## Local Setup
-
-### 1. Install frontend dependencies
-
+### 1. Detector Pipeline
 ```bash
-npm install
-```
-
-### 2. Install backend dependencies
-
-```bash
-cd server
-npm install
-cd ..
-```
-
-### 3. Install Python detector dependencies
-
-```bash
-pip install ultralytics opencv-python numpy requests scipy paho-mqtt
-```
-
-### 4. Create environment files
-
-```bash
-cp .env.example .env
-cp server/.env.example server/.env
-cp detector.env.example detector.env
-```
-
-On Windows PowerShell:
-
-```powershell
-Copy-Item .env.example .env
-Copy-Item server/.env.example server/.env
-Copy-Item detector.env.example detector.env
-```
-
-## Running the Project
-
-Start MongoDB first, then run both frontend and backend:
-
-```bash
-npm run dev:all
-```
-
-Or run them separately:
-
-```bash
-npm run dev
-npm --prefix server run dev
-```
-
-Run the AI detector:
-
-```bash
+pip install ultralytics opencv-python numpy pyyaml python-dotenv
 python detector.py
 ```
 
-If PowerShell blocks `npm`, use:
-
-```powershell
-npm.cmd run dev
-npm.cmd run build
-npm.cmd run lint
-```
-
-## Environment Variables
-
-### Frontend
-
-```text
-VITE_API_BASE_URL=http://127.0.0.1:5000
-```
-
-### Backend
-
-```text
-PORT=5000
-MONGO_URI=mongodb://localhost:27017/guardian-vision
-MASTER_ADMIN_EMAIL=admin@example.com
-MASTER_ADMIN_PASSWORD=change-me
-GUARDIAN_STREAM_TOKEN=change-me
-SURGE_RATE_THRESHOLD=0.05
-NODE_ENV=development
-```
-
-### Detector
-
-```text
-GUARDIAN_API_URL=http://127.0.0.1:5000/api/crowd/log
-GUARDIAN_CAMERA_ID=CCTV-MAIN
-GUARDIAN_LOCATION=CCTV-MAIN
-GUARDIAN_AREA_SIZE=50
-GUARDIAN_VIDEO_SOURCE=0
-GUARDIAN_STREAM_PORT=8001
-GUARDIAN_HEADLESS=1
-GUARDIAN_STREAM_TOKEN=change-me
-```
-
-## Docker Setup
-
+### 2. Frontend Command Dashboard
 ```bash
-docker compose up --build
-```
-
-This starts MongoDB and the backend API. The frontend can still be run separately with:
-
-```bash
+npm install
 npm run dev
 ```
 
-## API Documentation
-
-Detailed API documentation is available in:
-
-[docs/api/API.md](docs/api/API.md)
-
-## Architecture Documentation
-
-Architecture and Mermaid diagrams are available in:
-
-[docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md)
-
-## AWS Deployment
-
-AWS deployment guidance is available in:
-
-[docs/deployment/AWS.md](docs/deployment/AWS.md)
-
-Recommended AWS architecture:
-
-- Frontend: Amazon S3 + Amazon CloudFront
-- Backend: Amazon ECS Fargate + Amazon ECR + Application Load Balancer
-- Database: Amazon DocumentDB or MongoDB Atlas
-- Secrets: AWS Secrets Manager or SSM Parameter Store
-- Observability: Amazon CloudWatch
-- Cost control: AWS Budgets
-
-## Testing and Validation
-
-Run lint:
-
+### 3. Docker Deployment
 ```bash
-npm run lint
+docker-compose up --build
 ```
-
-Build frontend:
-
-```bash
-npm run build
-```
-
-Current validation status:
-
-- Lint passes.
-- Frontend production build passes.
-- Dockerfile is present, but Docker Desktop must be running to build the image locally.
-
-## GitHub Push Notes
-
-Do not push generated folders or local dependency folders. They are intentionally ignored:
-
-- `node_modules/`
-- `server/node_modules/`
-- `dist/`
-- `__pycache__/`
-- `.env`
-- `.venv/`
-- YOLO weight files such as `*.pt`
-
-If you need YOLO weights, download them during setup instead of committing them to GitHub.
-
-Recommended first push:
-
-```bash
-git init
-git add .
-git commit -m "Initial Guardian Vision release"
-git branch -M main
-git remote add origin https://github.com/<your-username>/Guardian-Vision.git
-git push -u origin main
-```
-
-If large files were already committed by mistake, remove them from Git history before pushing.
-
-## Security Notes
-
-This is currently hackathon/MVP-ready. Before production use:
-
-- Replace demo authentication with hashed passwords.
-- Use signed JWT or secure session authentication.
-- Restrict CORS to trusted frontend origins.
-- Store secrets in AWS Secrets Manager or SSM.
-- Add rate limiting.
-- Protect destructive endpoints with admin authorization.
-- Use HTTPS in production.
-
-Security documentation:
-
-[SECURITY.md](SECURITY.md)
-
-[docs/security/RISK_ASSESSMENT.md](docs/security/RISK_ASSESSMENT.md)
-
-## Roadmap
-
-Short-term:
-
-- Production authentication
-- MongoDB indexes
-- Automated tests
-- WebSocket live updates
-- Better camera calibration
-
-Long-term:
-
-- Multi-camera command center
-- Predictive crowd risk modeling
-- Edge device fleet management
-- Enterprise SSO
-- Smart-city integration
-
-See:
-
-[ROADMAP.md](ROADMAP.md)
-
-## Project Readiness
-
-| Category | Score |
-| --- | ---: |
-| GitHub Readiness | 85/100 |
-| Hackathon Readiness | 90/100 |
-| Startup MVP Readiness | 75/100 |
-| Investor Demo Readiness | 82/100 |
-| Production Readiness | 65/100 |
-
-## License
-
-This project is licensed under the MIT License. See [LICENSE](LICENSE).

@@ -296,7 +296,9 @@ def start_detection():
     
     # Try the user-defined source first
     print(f"[HW] Testing primary source index {active_source}...")
-    temp_cap = cv2.VideoCapture(active_source, cv2.CAP_DSHOW)
+    temp_cap = cv2.VideoCapture(active_source, cv2.CAP_MSMF)
+    if not temp_cap.isOpened():
+        temp_cap = cv2.VideoCapture(active_source, cv2.CAP_DSHOW)
     if not temp_cap.isOpened():
         temp_cap = cv2.VideoCapture(active_source)
     
@@ -307,7 +309,9 @@ def start_detection():
         print("[HW] Primary source failed. Scanning hardware indices 0-5...")
         for i in range(6):
             if i == active_source: continue # already tried
-            temp_cap = cv2.VideoCapture(i, cv2.CAP_DSHOW)
+            temp_cap = cv2.VideoCapture(i, cv2.CAP_MSMF)
+            if not temp_cap.isOpened():
+                temp_cap = cv2.VideoCapture(i, cv2.CAP_DSHOW)
             if not temp_cap.isOpened():
                 temp_cap = cv2.VideoCapture(i)
             

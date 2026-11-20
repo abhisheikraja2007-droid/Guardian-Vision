@@ -1,0 +1,64 @@
+# 🎬 Guardian Vision: Web Dashboard Feature Walkthrough Guide
+
+This guide provides a structured, feature-by-feature script for explaining the Guardian Vision web dashboard during your video presentation.
+
+---
+
+## 🎥 Video Segment 1: The Command Nexus (HUD)
+**Action:** Screen recording starts at the top of the dashboard. Point to the "Global Command Nexus" section.
+
+- **Sync Status:** "At the top, we have the **Global Command Nexus**. Notice the amber pulse—that indicates the system is currently syncing live telemetry from our Edge AI nodes."
+- **Control Interface:** "From here, operators can trigger a manual **DB Check**, pause the live sync, or even **Deploy AI Vision** directly to a local camera or DroidCam stream."
+- **Edge Badge:** "The 'Edge' badge confirms that our CCTV unit is **ONLINE**. We can see which camera is active (e.g., CCTV-MAIN) and monitor the detector's process ID in real-time."
+
+---
+
+## 🎥 Video Segment 2: Live CCTV & AI Overlays
+**Action:** Scroll to the live video feed. Hover over the scanlines and zone numbers.
+
+- **AI Detection Pulse:** "The feed is the heart of the system. When the AI detects high-density or chaotic movement, you'll see this **red pulse** and 'AI DETECTION ACTIVE' warning. It's an immediate visual cue for operators."
+- **Spatial Segregation (Zones):** "We divide the physical space into a **4-Quadrant Grid**. You can see the real-time population counts for Zone 1 through Zone 4 here. This helps us pinpoint exactly where a bottleneck is forming."
+- **Heuristic Metrics:** "In the HUD overlay, we display the raw **People Count**, the **Perspective-Weighted Density**, and the current **Risk Level** (Watch, Warning, or Critical)."
+
+---
+
+## 🎥 Video Segment 3: Kinetic Crowd Analysis (The "Physics" Layer)
+**Action:** Point to the "Kinetic Crowd Analysis" panel with the blue/cyan bars.
+
+- **Optical Flow Pressure:** "This is our Phase 3+ intelligence. We don't just count people; we measure **Kinetic Pressure**. These gauges show the 'Pressure Score' derived from Lucas-Kanade optical flow. A high score means movement is chaotic and a stampede is imminent."
+- **Growth Rate (ρ/s):** "We also monitor the **Growth Rate**. It measures how many density units are building per second. A sudden surge in density is often more dangerous than high static density, and our system catches it instantly."
+- **Alert Badges:** "Look at the badges like 'DIRECTIONAL_CONFLICT' or 'PRESSURE_SURGE'—these tell the operator *exactly* why the risk level is rising."
+
+---
+
+## 🎥 Video Segment 4: Intelligence Feed & Detailed Analysis
+**Action:** Scroll down to the "Crowd Intelligence Feed" and click on an alert to show the modal.
+
+- **Real-Time Feed:** "Every AI detection is logged in this feed. We can see the severity, the source (AI or Civilian), and the location."
+- **Detailed Analysis Modal:** "By clicking an alert, we open the **Detailed Analysis**. Here, the AI provides a situation overview and specific recommendations, like 'Deploy local unit' or 'Monitor nearby nodes'."
+- **Action Buttons:** "The operator can then choose to **Ignore**, **Deploy** (resolve), or **Clear** the incident. This ensures every threat is accounted for."
+
+---
+
+## 🎥 Video Segment 5: Risk Metrics & Quick Actions
+**Action:** Point to the "Risk Metrics" sidebar and the "Quick Actions" at the bottom.
+
+- **Safety vs. Risk Index:** "The **Safety Index** and **Risk Index** give a high-level overview of the environment health. A drop in the Safety Index triggers an immediate 'Critical Attention' alert."
+- **Quick Actions:** "At the bottom, we have our 'Manual Intervention' layer. 
+    1. **Report Incident:** Manual input for officers.
+    2. **Deploy Officer:** Sends a unit to a specific zone.
+    3. **Broadcast SMS:** Sends a mass public warning via MQTT/SMS.
+    4. **Medical Support:** Dispatches medical teams to the exact coordinates."
+
+---
+
+## 🎥 Video Segment 6: Report Segregation (The Analytics)
+**Action:** Scroll to the very bottom to the "Report Segregation" section.
+
+- **Risk Breakdown:** "For post-event analysis, we segregate reports by **Risk Level** (Critical to Low) and **Reporter Source**. This helps us understand if the threats are being detected by the AI or reported by citizens on the ground."
+- **Incident Types:** "Finally, we track the types of incidents—from Medical and Accidents to Crowd Surges—giving us a complete picture of the spatial safety of the metropolitan node."
+
+---
+
+## 💡 Final Closing Tip
+"When you finish the walkthrough, emphasize that this entire dashboard is running on **Node.js and React**, communicating via **MQTT**, and processing data at the **Edge** for maximum privacy and zero latency."
