@@ -1,11 +1,11 @@
 import torch
 
-from trainers.stage1_spatial import Stage1SpatialNet, compute_stage1_loss
+from models.backbone_fpn import CrowdFluxBackboneFPN, compute_stage1_losses
 
 
 def test_stage1_training_step_updates_params():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = Stage1SpatialNet(base_channels=16, fpn_channels=32, dropout2d=0.1).to(device)
+    model = CrowdFluxBackboneFPN(backbone_name="custom_cnn", fpn_dim=32, dropout2d=0.1).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=1e-3)
     x = torch.randn(2, 3, 128, 128, device=device)
     gt = torch.full((2, 1, 128, 128), 0.005, device=device)
@@ -13,9 +13,9 @@ def test_stage1_training_step_updates_params():
     before = [p.detach().clone() for p in model.parameters() if p.requires_grad]
     out = model(x)
     assert (out["density"] >= 0).all()
-    loss, _, _ = compute_stage1_loss(out["density"], gt)
+    losses = compute_stage1_losses(out["density"], gt)
     opt.zero_grad()
-    loss.backward()
+    losses["total_loss"].backward()
     grads = [p.grad for p in model.parameters() if p.grad is not None]
     assert len(grads) > 0
     assert all(torch.isfinite(g).all() for g in grads)

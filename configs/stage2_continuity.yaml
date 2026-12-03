@@ -1,0 +1,35 @@
+status: INACTIVE_FUTURE_STAGE
+
+model:
+  stage1_checkpoint: runs/stage1_spatial_recovery/checkpoints/best_model.pt
+  freeze_backbone_initially: true
+  unfreeze_fpn_epoch: 6
+
+data:
+  dataset: crohd
+  source_fps: 25
+  train_scenes:
+    - HT21-02
+    - HT21-03
+  val_scenes:
+    - HT21-01
+    - HT21-04
+  num_workers: 2
+  pin_memory: true
+  frame_strides: [1, 2, 3, 6]
+
+training:
+  epochs: 35
+  batch_size: 2
+  grad_accum_steps: 4
+  amp_dtype: bfloat16
+  corr_lr: 0.0002
+  fpn_unfreeze_lr: 0.00002
+  weight_decay: 0.0001
+  grad_clip_norm: 1.0
+
+loss:
+  continuity_weight: 1.0
+  feature_cosine_weight: 0.5
+  fold_weight: 1.0
+  smoothness_weight: 0.1

@@ -1,44 +1,43 @@
-training:
-  epochs: 100
-  batch_size: 4
-  gradient_accumulation_steps: 2
-  seed: 42
-  warmup_epochs: 2
-  early_stopping_patience: 8
-  grad_clip_norm: 5.0
-
-optimizer:
-  name: AdamW
-  backbone_lr: 0.0001
-  head_lr: 0.0005
-  weight_decay: 0.01
-
-regularization:
+model:
+  backbone: custom_cnn
+  pretrained: false
+  fpn_dim: 128
   dropout2d: 0.15
 
-loss:
-  pixel_weight: 1.0
-  count_weight: 1.0
-  count_normalization_constant: 10.0
-  scale_weight: 0.1
-
-sampling:
-  jhu_crowd: 0.50
-  shanghaitech_A: 0.25
-  shanghaitech_B: 0.25
-
-hardware:
-  device: cuda
-  mixed_precision: true
-  amp_dtype: bfloat16
-
 data:
-  crop_size: 512
+  datasets:
+    - jhu_crowd
+    - shanghaitech_a
+    - shanghaitech_b
+  dataset_sampling:
+    jhu_crowd: 0.50
+    shanghaitech_A: 0.25
+    shanghaitech_B: 0.25
+  crop_size: [512, 512]
+  random_scale_range: [0.8, 1.2]
   num_workers: 2
   pin_memory: true
   persistent_workers: true
   prefetch_factor: 2
 
-model:
-  base_channels: 32
-  fpn_channels: 128
+training:
+  epochs: 60
+  batch_size: 2
+  grad_accum_steps: 8
+  seed: 42
+  amp_dtype: bfloat16
+  backbone_lr: 0.00003
+  head_lr: 0.00015
+  weight_decay: 0.0001
+  warmup_epochs: 2
+  min_lr: 0.000001
+  grad_clip_norm: 1.0
+  early_stop_patience: 8
+
+loss:
+  count_weight: 1.0
+  patch_weight: 1.5
+  scale_weight: 2.5
+  scale_smooth_weight: 0.5
+  patch_grids: [8, 16, 32]
+  count_normalization_constant: 10.0

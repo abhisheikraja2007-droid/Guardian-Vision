@@ -1,0 +1,29 @@
+status: INACTIVE_FUTURE_STAGE
+
+model:
+  stage2_checkpoint: runs/stage2_continuity/checkpoints/best_model.pt
+  grid_size: 16
+  hidden_dim: 64
+  num_layers: 2
+  dropout: 0.2
+
+data:
+  dataset: crohd
+  source_fps: 25
+  frame_stride: 6
+  seq_len: 32
+  effective_window_sec: 7.68
+  horizons_sec: [2.0, 3.5, 5.0]
+  zero_shot_eval: pets2009_s3
+  num_workers: 2
+
+training:
+  epochs: 30
+  batch_size: 4
+  amp_dtype: bfloat16
+  lr: 0.0003
+  weight_decay: 0.0001
+  grad_clip_norm: 1.0
+
+regularization:
+  pooled_feature_noise_std: 0.05
