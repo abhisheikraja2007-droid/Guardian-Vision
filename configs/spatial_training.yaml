@@ -1,0 +1,10 @@
+seed: 42
+batch_size: 1
+num_workers: 0
+pin_memory: true
+amp: true
+gradient_accumulation_steps: 4
+datasets:
+  - shanghaitech
+  - worldexpo
+  - jhu

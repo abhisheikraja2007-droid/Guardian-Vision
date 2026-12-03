@@ -1,0 +1,11 @@
+seed: 42
+batch_size: 1
+num_workers: 0
+pin_memory: true
+clip_length: 8
+temporal_stride: 1
+max_frame_cache: 64
+datasets:
+  - crohd
+  - pets
+  - umn

@@ -10,3 +10,20 @@ sample.avi
 *.log
 .DS_Store
 Thumbs.db
+
+# CrowdFlux-Net Phase 1
+data/raw/
+data/processed/
+data/cache/
+*.zip
+*.tar.gz
+checkpoints/
+kaggle.json
+.env
+detector.env
+__pycache__/
+*.pyc
+.pytest_cache/
+_legacy_archive/
+runs/
+*.npz

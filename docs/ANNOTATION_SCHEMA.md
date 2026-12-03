@@ -1,0 +1,25 @@
+# CrowdFlux-Net Unified Annotation Schema
+
+## Spatial Sample (`SpatialSample`)
+- `dataset`: Dataset identifier (`str`)
+- `image_path`: Path to image (`str`)
+- `image_id`: Unique sample ID (`str`)
+- `width`, `height`: Original image dimensions (`int`)
+- `points`: Validated `[x, y]` head-center coordinates (`list[list[float]]`)
+- `boxes`: Validated `[x, y, width, height]` bounding boxes (`list[list[float]]`)
+- `density_map`: Optional generated density map (`np.ndarray | None`)
+- `perspective_map`: Optional ground-truth perspective map (`np.ndarray | None`)
+- `roi_mask`: Optional ROI mask (`np.ndarray | None`)
+- `scale_supervision_available`: `True` only when genuine head boxes exist (`bool`)
+- `metadata`: Split, original counts, and dataset-specific fields (`dict`)
+
+## Video Sample (`VideoSample`)
+- `dataset`: Dataset identifier (`str`)
+- `sequence_id`: Sequence identifier (`str`)
+- `camera_id`: Camera identifier (`str`)
+- `frame_id`: Frame index (`int`)
+- `timestamp`: Optional timestamp in seconds (`float | None`)
+- `frame_path`: Path to frame image or video (`str`)
+- `tracks`: List of `TrackRecord` dicts (`sequence_id`, `frame_id`, `track_id`, `bbox=[x,y,w,h]`, `confidence`, `visibility`)
+- `anomaly_label`: Frame-level anomaly label if verified, else `None`
+- `metadata`: Split, dimensions, and annotation verification status (`dict`)

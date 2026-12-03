@@ -1,0 +1,94 @@
+{
+  "generated_at": "2026-12-03T16:18:02.622662+00:00",
+  "datasets": {
+    "shanghaitech": {
+      "name": "ShanghaiTech",
+      "group": "spatial",
+      "priority": true,
+      "source_type": "kaggle",
+      "source": "tthien/shanghaitech",
+      "annotation_format": "mat",
+      "validation": {
+        "status": "not_run"
+      }
+    },
+    "worldexpo": {
+      "name": "WorldExpo'10",
+      "group": "spatial",
+      "priority": true,
+      "source_type": "kaggle",
+      "source": "tthien/worldexpo10-crowd-counting",
+      "annotation_format": "mat",
+      "validation": {
+        "status": "ok",
+        "sample_count": 0,
+        "malformed_count": 0,
+        "missing_count": 0
+      }
+    },
+    "jhu": {
+      "name": "JHU-CROWD++",
+      "group": "spatial",
+      "priority": true,
+      "source_type": "kaggle",
+      "source": "hoangxuanviet/jhu-crowd",
+      "annotation_format": "txt",
+      "validation": {
+        "status": "not_run"
+      }
+    },
+    "nwpu": {
+      "name": "NWPU-Crowd",
+      "group": "optional",
+      "priority": false,
+      "source_type": "kaggle",
+      "source": "tthien/nwpu-crowd",
+      "annotation_format": "json_mat",
+      "validation": {
+        "status": "missing",
+        "sample_count": 0,
+        "malformed_count": 0,
+        "missing_count": 1
+      }
+    },
+    "crohd": {
+      "name": "CroHD / HT21",
+      "group": "video",
+      "priority": true,
+      "source_type": "http",
+      "source": "https://motchallenge.net/data/HT21.zip",
+      "annotation_format": "mot_txt",
+      "validation": {
+        "status": "ok",
+        "sample_count": 5741,
+        "malformed_count": 4021,
+        "missing_count": 0
+      }
+    },
+    "pets": {
+      "name": "PETS 2009",
+      "group": "video",
+      "priority": false,
+      "source_type": "kaggle",
+      "source": "yeeandres/pets2009",
+      "annotation_format": "xml_or_txt",
+      "validation": {
+        "status": "not_run"
+      }
+    },
+    "umn": {
+      "name": "UMN Crowd Anomaly",
+      "group": "video",
+      "priority": false,
+      "source_type": "kaggle",
+      "source": "sayanf/umn-crowd-anomaly",
+      "annotation_format": "avi",
+      "validation": {
+        "status": "ok",
+        "sample_count": 0,
+        "malformed_count": 0,
+        "missing_count": 0
+      }
+    }
+  }
+}

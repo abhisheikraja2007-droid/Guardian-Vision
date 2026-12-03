@@ -1,0 +1,80 @@
+datasets:
+  shanghaitech:
+    name: "ShanghaiTech"
+    group: "spatial"
+    priority: true
+    source_type: "kaggle"
+    kaggle_slug: "tthien/shanghaitech"
+    raw_dir: "data/raw/shanghaitech"
+    annotation_format: "mat"
+    expected_splits: ["part_A", "part_B"]
+
+  worldexpo:
+    name: "WorldExpo'10"
+    group: "spatial"
+    priority: true
+    source_type: "kaggle"
+    kaggle_slug: "tthien/worldexpo10-crowd-counting"
+    raw_dir: "data/raw/worldexpo"
+    annotation_format: "mat"
+    expected_splits: ["train", "test"]
+
+  jhu:
+    name: "JHU-CROWD++"
+    group: "spatial"
+    priority: true
+    source_type: "kaggle"
+    kaggle_slug: "hoangxuanviet/jhu-crowd"
+    official_url: "http://www.crowd-counting.com/"
+    raw_dir: "data/raw/jhu_crowd"
+    annotation_format: "txt"
+    expected_splits: ["train", "val", "test"]
+
+  nwpu:
+    name: "NWPU-Crowd"
+    group: "optional"
+    priority: false
+    source_type: "kaggle"
+    kaggle_slug: "tthien/nwpu-crowd"
+    official_url: "https://gjy3035.github.io/NWPU-Crowd-Sample-Code/"
+    raw_dir: "data/raw/nwpu"
+    annotation_format: "json_mat"
+    expected_splits: ["train", "val", "test"]
+
+  crohd:
+    name: "CroHD / HT21"
+    group: "video"
+    priority: true
+    source_type: "http"
+    url: "https://motchallenge.net/data/HT21.zip"
+    raw_dir: "data/raw/crohd"
+    annotation_format: "mot_txt"
+    expected_splits: ["train", "test"]
+
+  pets:
+    name: "PETS 2009"
+    group: "video"
+    priority: false
+    source_type: "kaggle"
+    kaggle_slug: "yeeandres/pets2009"
+    official_url: "http://www.cvg.reading.ac.uk/PETS2009/"
+    raw_dir: "data/raw/pets2009"
+    annotation_format: "xml_or_txt"
+    expected_splits: ["S1", "S2", "S3"]
+
+  umn:
+    name: "UMN Crowd Anomaly"
+    group: "video"
+    priority: false
+    source_type: "kaggle"
+    kaggle_slug: "sayanf/umn-crowd-anomaly"
+    official_url: "http://mha.cs.umn.edu/proj_events.shtml"
+    raw_dir: "data/raw/umn"
+    annotation_format: "avi"
+    expected_splits: ["all"]
+
+groups:
+  priority: ["crohd", "shanghaitech", "worldexpo", "jhu", "pets", "umn"]
+  spatial: ["shanghaitech", "worldexpo", "jhu"]
+  video: ["crohd", "pets", "umn"]
+  optional: ["nwpu"]
