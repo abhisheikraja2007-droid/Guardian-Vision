@@ -64,12 +64,16 @@ class CrowdFluxBackboneFPN(nn.Module):
         super().__init__()
         self.backbone_name = backbone_name
         self.fpn_dim = fpn_dim
+        self.pretrained_loaded = False
+        self.weight_id = "scratch"
 
         if backbone_name == "convnext_tiny":
-            weights = tv_models.ConvNeXt_Tiny_Weights.DEFAULT if pretrained else None
-            try:
+            if pretrained:
+                weights = tv_models.ConvNeXt_Tiny_Weights.IMAGENET1K_V1
                 cnx = tv_models.convnext_tiny(weights=weights)
-            except Exception:
+                self.pretrained_loaded = True
+                self.weight_id = "ConvNeXt_Tiny_Weights.IMAGENET1K_V1"
+            else:
                 cnx = tv_models.convnext_tiny(weights=None)
             self.features = cnx.features
             self.lat2 = nn.Conv2d(96, fpn_dim, 1)
@@ -79,8 +83,10 @@ class CrowdFluxBackboneFPN(nn.Module):
             self.smooth4 = ConvBNReLU(fpn_dim, fpn_dim, 3, padding=1)
             self.smooth3 = ConvBNReLU(fpn_dim, fpn_dim, 3, padding=1)
             self.smooth2 = ConvBNReLU(fpn_dim, fpn_dim, 3, padding=1)
-        else:
+        elif backbone_name == "custom_cnn":
             self.backbone = BackboneFPN(3, 32, fpn_dim)
+        else:
+            raise ValueError(f"Unsupported backbone_name: {backbone_name}")
 
         self.density_head = nn.Sequential(
             nn.Conv2d(fpn_dim, 64, 3, padding=1),

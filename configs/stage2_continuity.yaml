@@ -1,7 +1,7 @@
 status: INACTIVE_FUTURE_STAGE
 
 model:
-  stage1_checkpoint: runs/stage1_spatial_recovery/checkpoints/best_model.pt
+  stage1_checkpoint: runs/stage1_spatial/checkpoints/best_model.pt
   freeze_backbone_initially: true
   unfreeze_fpn_epoch: 6
 

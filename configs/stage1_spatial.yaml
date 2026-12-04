@@ -1,6 +1,6 @@
 model:
-  backbone: custom_cnn
-  pretrained: false
+  backbone: convnext_tiny
+  pretrained: true
   fpn_dim: 128
   dropout2d: 0.15
 
@@ -22,8 +22,8 @@ data:
 
 training:
   epochs: 60
-  batch_size: 2
-  grad_accum_steps: 8
+  batch_size: 4
+  grad_accum_steps: 4
   seed: 42
   amp_dtype: bfloat16
   backbone_lr: 0.00003

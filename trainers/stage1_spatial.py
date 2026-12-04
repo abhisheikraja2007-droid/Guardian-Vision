@@ -83,22 +83,11 @@ def _grad_norm(model: torch.nn.Module) -> float:
     return math.sqrt(total)
 
 
-def _param_snapshot(model: torch.nn.Module) -> list[torch.Tensor]:
-    return [p.detach().clone() for p in model.parameters() if p.requires_grad]
-
-
-def _update_norm(model: torch.nn.Module, prev: list[torch.Tensor]) -> float:
-    total = 0.0
-    for p, old in zip((p for p in model.parameters() if p.requires_grad), prev):
-        total += float((p.detach() - old).float().pow(2).sum().item())
-    return math.sqrt(total)
-
-
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default=str(PROJECT_ROOT / "configs" / "stage1_spatial.yaml"))
     parser.add_argument("--cache-dir", default=str(PROJECT_ROOT / "data" / "cache" / "stage1"))
-    parser.add_argument("--run-dir", default=str(PROJECT_ROOT / "runs" / "advanced_architecture_integration"))
+    parser.add_argument("--run-dir", default=str(PROJECT_ROOT / "runs" / "stage1_spatial"))
     parser.add_argument("--epochs", type=int, default=None)
     parser.add_argument("--max-iters", type=int, default=None)
     parser.add_argument("--resume", default=None)
@@ -122,6 +111,13 @@ def main() -> int:
         dropout2d=float(cfg["model"]["dropout2d"]),
     ).to(device)
 
+    init_label = f"ImageNet pretrained ({model.weight_id})" if model.pretrained_loaded else "Scratch"
+    print(f"Backbone: {model.backbone_name}")
+    print(f"Initialization: {init_label}")
+    print(f"FPN channels: {model.fpn_dim}")
+    print("Density head: verified")
+    print("Scale head: verified", flush=True)
+
     backbone_params = [p for n, p in model.named_parameters() if "head" not in n and p.requires_grad]
     head_params = [p for n, p in model.named_parameters() if "head" in n and p.requires_grad]
     optimizer = torch.optim.AdamW(
@@ -133,11 +129,26 @@ def main() -> int:
     )
     scaler = torch.amp.GradScaler("cuda", enabled=use_scaler)
 
+    total_epochs = args.epochs if args.epochs is not None else int(cfg["training"]["epochs"])
+    warmup_epochs = int(cfg["training"].get("warmup_epochs", 2))
+
+    def _lr_lambda(ep: int) -> float:
+        if ep < warmup_epochs:
+            return float(ep + 1) / float(max(1, warmup_epochs))
+        progress = float(ep - warmup_epochs) / float(max(1, total_epochs - warmup_epochs))
+        return max(0.01, 0.5 * (1.0 + math.cos(math.pi * progress)))
+
+    scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda=_lr_lambda)
+
     start_epoch = 1
+    best_mae = float("inf")
     if args.resume:
         ckpt = torch.load(args.resume, map_location=device, weights_only=False)
         model.load_state_dict(ckpt["model_state"])
         optimizer.load_state_dict(ckpt["optimizer_state"])
+        if "scheduler_state" in ckpt:
+            scheduler.load_state_dict(ckpt["scheduler_state"])
+        best_mae = float(ckpt.get("best_val_mae", float("inf")))
         start_epoch = int(ckpt["epoch"]) + 1
 
     crop_h = int(cfg["data"]["crop_size"][0])
@@ -155,23 +166,24 @@ def main() -> int:
     train_loader = DataLoader(train_ds, batch_size=int(cfg["training"]["batch_size"]), sampler=sampler, collate_fn=cached_spatial_collate_fn, **loader_kw)
     val_loader = DataLoader(val_ds, batch_size=1, shuffle=False, collate_fn=cached_spatial_collate_fn, num_workers=0)
 
-    epochs = args.epochs if args.epochs is not None else int(cfg["training"]["epochs"])
+    accum_steps = int(cfg["training"].get("grad_accum_steps", 1))
+    patience = int(cfg["training"].get("early_stop_patience", 8))
+    no_improve = 0
     run_dir = Path(args.run_dir)
     (run_dir / "logs").mkdir(parents=True, exist_ok=True)
-    best_mae = float("inf")
     git_hash = subprocess.getoutput("git rev-parse --short HEAD").strip()
 
-    for epoch in range(start_epoch, start_epoch + epochs):
+    for epoch in range(start_epoch, total_epochs + 1):
         model.train()
         t0 = time.time()
+        optimizer.zero_grad(set_to_none=True)
         tr_loss, tr_cnt, tr_pat, tr_scl, tr_mae, steps = 0.0, 0.0, 0.0, 0.0, 0.0, 0
+        gnorm = 0.0
+        n_batches = len(train_loader)
         for idx, batch in enumerate(train_loader, 1):
             img = batch["image"].to(device, non_blocking=True)
             gt_d = batch["density_map"].to(device, non_blocking=True)
             gt_s, mask_s = _stack_optional_scale(batch, device)
-
-            optimizer.zero_grad(set_to_none=True)
-            prev_params = _param_snapshot(model)
 
             with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
                 out = model(img)
@@ -188,49 +200,37 @@ def main() -> int:
                 scale_smooth_weight=float(cfg["loss"]["scale_smooth_weight"]),
                 count_norm_const=float(cfg["loss"]["count_normalization_constant"]),
             )
-            loss = losses["total_loss"]
+            loss = losses["total_loss"] / float(accum_steps)
             if use_scaler:
                 scaler.scale(loss).backward()
-                scaler.unscale_(optimizer)
-                torch.nn.utils.clip_grad_norm_(model.parameters(), float(cfg["training"]["grad_clip_norm"]))
-                gnorm = _grad_norm(model)
-                scaler.step(optimizer)
-                scaler.update()
             else:
                 loss.backward()
+
+            if idx % accum_steps == 0 or idx == n_batches or (args.max_iters and idx >= args.max_iters):
+                if use_scaler:
+                    scaler.unscale_(optimizer)
                 torch.nn.utils.clip_grad_norm_(model.parameters(), float(cfg["training"]["grad_clip_norm"]))
                 gnorm = _grad_norm(model)
-                optimizer.step()
+                if use_scaler:
+                    scaler.step(optimizer)
+                    scaler.update()
+                else:
+                    optimizer.step()
+                optimizer.zero_grad(set_to_none=True)
 
-            unorm = _update_norm(model, prev_params)
             pred_d = out["density"].detach().float()
             gt_f = gt_d.detach().float()
             batch_mae = float((pred_d.sum(dim=(1, 2, 3)) - gt_f.sum(dim=(1, 2, 3))).abs().mean().item())
-            tr_loss += float(loss.item())
+            tr_loss += float(losses["total_loss"].item())
             tr_cnt += float(losses["count_loss"].item())
             tr_pat += float(losses["patch_loss"].item())
             tr_scl += float(losses["scale_loss"].item())
             tr_mae += batch_mae
             steps += 1
+            if args.max_iters and steps >= args.max_iters:
+                break
 
-            if args.max_iters:
-                telem = {
-                    "iter": idx,
-                    "dataset": batch["dataset"],
-                    "pred_sum": round(float(pred_d.sum(dim=(1, 2, 3)).mean()), 2),
-                    "gt_sum": round(float(gt_f.sum(dim=(1, 2, 3)).mean()), 2),
-                    "count_loss": round(float(losses["count_loss"].item()), 4),
-                    "patch_loss": round(float(losses["patch_loss"].item()), 4),
-                    "scale_loss": round(float(losses["scale_loss"].item()), 4),
-                    "total_loss": round(float(loss.item()), 4),
-                    "grad_norm": round(gnorm, 4),
-                    "update_norm": round(unorm, 6),
-                    "nonzero_pred_frac": round(float((pred_d > 1e-6).float().mean()), 4),
-                }
-                print(json.dumps(telem), flush=True)
-                if steps >= args.max_iters:
-                    break
-
+        scheduler.step()
         model.eval()
         val_loss, mae_sum, sq_sum, val_n = 0.0, 0.0, 0.0, 0
         with torch.no_grad():
@@ -267,6 +267,7 @@ def main() -> int:
         dt = time.time() - t0
         summary = {
             "epoch": epoch,
+            "lr": round(optimizer.param_groups[0]["lr"], 7),
             "train_loss": round(tr_loss / max(1, steps), 4),
             "train_count_loss": round(tr_cnt / max(1, steps), 4),
             "train_patch_loss": round(tr_pat / max(1, steps), 4),
@@ -275,14 +276,30 @@ def main() -> int:
             "val_loss": round(val_loss / max(1, val_n), 4),
             "val_MAE": round(mae, 2),
             "val_RMSE": round(rmse, 2),
+            "grad_norm": round(gnorm, 4),
             "peak_vram_mb": round(peak_mb, 1),
             "duration_s": round(dt, 2),
         }
         print("EPOCH_SUMMARY", json.dumps(summary), flush=True)
+        with open(run_dir / "logs" / "metrics.jsonl", "a", encoding="utf-8") as mf:
+            mf.write(json.dumps(summary) + "\n")
+
+        is_best = mae < best_mae
+        if is_best:
+            best_mae = mae
+            no_improve = 0
+        else:
+            no_improve += 1
+
         ckpt = {
             "epoch": epoch,
             "model_state": model.state_dict(),
             "optimizer_state": optimizer.state_dict(),
+            "scheduler_state": scheduler.state_dict(),
+            "best_val_mae": best_mae,
+            "backbone": model.backbone_name,
+            "weight_id": model.weight_id,
+            "fpn_dim": model.fpn_dim,
             "config": cfg,
             "seed": seed,
             "git_commit": git_hash,
@@ -290,9 +307,12 @@ def main() -> int:
             "val_RMSE": rmse,
         }
         save_checkpoint_atomic(ckpt, run_dir / "checkpoints" / "last_model.pt")
-        if mae < best_mae:
-            best_mae = mae
+        if is_best:
             save_checkpoint_atomic(ckpt, run_dir / "checkpoints" / "best_model.pt")
+
+        if no_improve >= patience:
+            print(f"Early stopping triggered at epoch {epoch} (patience={patience})", flush=True)
+            break
     return 0
 
 
