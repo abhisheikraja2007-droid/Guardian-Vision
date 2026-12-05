@@ -29,16 +29,29 @@ _SESSION: ort.InferenceSession | None = None
 _MODEL_ERROR: str | None = None
 
 
+def _download_file(url: str, dest: Path) -> None:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    req = urllib.request.Request(url)
+    token = os.getenv("MODEL_AUTH_TOKEN", "").strip()
+    if token:
+        req.add_header("Authorization", f"Bearer {token}")
+        req.add_header("Accept", "application/octet-stream")
+    with urllib.request.urlopen(req, timeout=120) as resp, open(dest, "wb") as out:
+        while True:
+            chunk = resp.read(1024 * 1024)
+            if not chunk:
+                break
+            out.write(chunk)
+
+
 def _ensure_model_downloaded(model_path: Path) -> None:
     model_url = os.getenv("MODEL_URL", "").strip()
     data_url = os.getenv("MODEL_DATA_URL", "").strip()
     if not model_path.is_file() and model_url:
-        model_path.parent.mkdir(parents=True, exist_ok=True)
-        urllib.request.urlretrieve(model_url, str(model_path))
+        _download_file(model_url, model_path)
     data_path = Path(str(model_path) + ".data")
     if not data_path.is_file() and data_url:
-        data_path.parent.mkdir(parents=True, exist_ok=True)
-        urllib.request.urlretrieve(data_url, str(data_path))
+        _download_file(data_url, data_path)
 
 
 def _get_session() -> ort.InferenceSession:
