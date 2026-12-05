@@ -1,29 +1,46 @@
-status: INACTIVE_FUTURE_STAGE
+status: READY_FOR_TRAINING
 
 model:
-  stage2_checkpoint: runs/stage2_continuity/checkpoints/best_model.pt
+  stage1_checkpoint: runs/stage1_spatial/checkpoints/best_model.pt
+  stage2_checkpoint: runs/stage2_exp1/checkpoints/best_model.pt
+  arch: CrowdTemporalExtrapolator
+  in_channels: 8
   grid_size: 16
-  hidden_dim: 64
+  hidden_dim: 96
   num_layers: 2
-  dropout: 0.2
+  dropout: 0.15
 
 data:
-  dataset: crohd
-  source_fps: 25
+  dataset: crohd_ht21
+  grid_cache_dir: data/cache/stage3_grids
+  channel_spec: configs/stage3_state_channels.yaml
+  train_scenes:
+    - HT21-02
+    - HT21-03
+  eval_scenes:
+    - HT21-01
+    - HT21-04
+  internal_val_frac: 0.15
+  source_fps: 25.0
   frame_stride: 6
   seq_len: 32
-  effective_window_sec: 7.68
+  effective_window_sec: 7.44
   horizons_sec: [2.0, 3.5, 5.0]
+  max_timestamp_mismatch_sec: 0.15
   zero_shot_eval: pets2009_s3
-  num_workers: 2
+  num_workers: 0
 
 training:
+  seed: 42
   epochs: 30
-  batch_size: 4
-  amp_dtype: bfloat16
-  lr: 0.0003
+  batch_size: 16
+  lr: 0.0005
   weight_decay: 0.0001
   grad_clip_norm: 1.0
+  early_stopping_patience: 10
+
+augmentation:
+  socialforce_surge_prob: 0.20
 
 regularization:
-  pooled_feature_noise_std: 0.05
+  pooled_feature_noise_std: 0.02

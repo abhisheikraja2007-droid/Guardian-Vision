@@ -1,0 +1,82 @@
+version: stage3_channels_v1
+grid_height: 16
+grid_width: 16
+num_channels: 8
+flow_grid_resolution: [144, 256]
+source_fps: 25.0
+boundary_policy: "At sequence start (frame_id == 1, no t-1), temporal channels (vx, vy, speed, r_crush, div_v, dt) are set to 0.0 and flagged has_prev_frame=false in manifest."
+temporal_causality: "All temporal channels at frame t are computed strictly from (t-1, t) using -flow_bwd / dt_sec (no future frames)."
+
+channels:
+  - index: 0
+    name: rho_norm
+    meaning: Normalized crowd density per 16x16 spatial cell
+    units: people_per_cell_div_10
+    normalization: exact_patch_sums(density, 16) / 10.0
+    valid_range: "[0, inf)"
+    source_tensor: spatial_model.density (1, 1, 576, 1024)
+    pooling: exact_patch_sums(grid_size=16)
+    missing_value_behavior: Single-frame spatial output; always available
+  - index: 1
+    name: vx
+    meaning: Horizontal crowd velocity in stride-4 grid cells per second
+    units: stride4_cells_per_sec
+    normalization: -flow_bwd[:, 0] / dt_sec
+    valid_range: "(-inf, inf)"
+    source_tensor: corr_model(p2_{t-1}, p2_t).flow_bwd
+    pooling: adaptive_avg_pool2d(16, 16)
+    missing_value_behavior: 0.0 at sequence boundary (has_prev_frame=false)
+  - index: 2
+    name: vy
+    meaning: Vertical crowd velocity in stride-4 grid cells per second
+    units: stride4_cells_per_sec
+    normalization: -flow_bwd[:, 1] / dt_sec
+    valid_range: "(-inf, inf)"
+    source_tensor: corr_model(p2_{t-1}, p2_t).flow_bwd
+    pooling: adaptive_avg_pool2d(16, 16)
+    missing_value_behavior: 0.0 at sequence boundary (has_prev_frame=false)
+  - index: 3
+    name: speed
+    meaning: Velocity magnitude sqrt(vx^2 + vy^2)
+    units: stride4_cells_per_sec
+    normalization: sqrt(vx^2 + vy^2) at stride-4 then pooled
+    valid_range: "[0, inf)"
+    source_tensor: derived from (vx, vy)
+    pooling: adaptive_avg_pool2d(16, 16)
+    missing_value_behavior: 0.0 at sequence boundary (has_prev_frame=false)
+  - index: 4
+    name: r_crush
+    meaning: Compressive crowd crush-risk proxy (density * local flow convergence)
+    units: proxy_rho_norm_per_sec
+    normalization: rho_norm * relu(-div_v)
+    valid_range: "[0, inf)"
+    source_tensor: derived from rho_norm and div_v
+    pooling: computed on 16x16 grid
+    missing_value_behavior: 0.0 at sequence boundary (has_prev_frame=false)
+  - index: 5
+    name: div_v
+    meaning: Horizontal + vertical velocity divergence (dvx/dx + dvy/dy)
+    units: per_sec
+    normalization: finite differences on stride-4 velocity grid / 1.0 cell
+    valid_range: "(-inf, inf)"
+    source_tensor: derived from stride-4 (vx, vy)
+    pooling: adaptive_avg_pool2d(16, 16)
+    missing_value_behavior: 0.0 at sequence boundary (has_prev_frame=false)
+  - index: 6
+    name: z_rho
+    meaning: Per-frame spatial z-score of rho_norm (not a calibrated probability)
+    units: dimensionless_zscore
+    normalization: (rho_norm - mean) / (std + 1e-4)
+    valid_range: "(-inf, inf)"
+    source_tensor: derived from rho_norm
+    pooling: computed on 16x16 grid
+    missing_value_behavior: 0.0 if std < 1e-4
+  - index: 7
+    name: dt
+    meaning: Actual elapsed time since previous frame in seconds
+    units: seconds
+    normalization: (frame_id - prev_frame_id) / fps
+    valid_range: "[0, inf)"
+    source_tensor: frame timestamps
+    pooling: constant spatial plane (16, 16)
+    missing_value_behavior: 0.0 at sequence boundary (has_prev_frame=false)
