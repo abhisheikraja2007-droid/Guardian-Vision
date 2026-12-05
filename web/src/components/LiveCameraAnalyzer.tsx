@@ -5,12 +5,16 @@ import { useFrameSampler } from "@/hooks/useFrameSampler";
 
 interface LiveCameraAnalyzerProps {
   active: boolean;
+  intervalMs: number;
+  onIntervalChange: (ms: number) => void;
   onInferFrame: (blob: Blob, previewUrl: string, requestId: number) => Promise<void>;
   onResetTelemetry: () => void;
 }
 
 export function LiveCameraAnalyzer({
   active,
+  intervalMs,
+  onIntervalChange,
   onInferFrame,
   onResetTelemetry,
 }: LiveCameraAnalyzerProps) {
@@ -21,7 +25,6 @@ export function LiveCameraAnalyzer({
 
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
-  const [intervalMs, setIntervalMs] = useState<number>(1000);
 
   const captureCameraFrame = useCallback(async (): Promise<{ blob: Blob; previewUrl: string } | null> => {
     const video = videoRef.current;
@@ -118,11 +121,11 @@ export function LiveCameraAnalyzer({
   };
 
   return (
-    <div className="space-y-4 rounded-xl border border-slate-800 bg-[#111827] p-4">
+    <div className="space-y-4 rounded-xl border border-[var(--gv-border)] bg-[var(--gv-background-secondary)] p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold text-slate-100">Live Camera Feed</h3>
-          <p className="text-xs text-slate-400">
+          <h3 className="text-sm font-semibold text-neutral-100">Live Camera Feed</h3>
+          <p className="text-xs text-neutral-400">
             Camera stream starts only on explicit operator command and releases hardware on stop.
           </p>
         </div>
@@ -132,7 +135,7 @@ export function LiveCameraAnalyzer({
             <button
               type="button"
               onClick={() => void handleStartCamera()}
-              className="rounded-lg bg-cyan-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:bg-cyan-400"
+              className="rounded-lg bg-[var(--gv-amber)] px-3.5 py-2 text-xs font-semibold text-[#1a120b] transition hover:bg-[var(--gv-amber-bright)]"
             >
               Start Camera
             </button>
@@ -142,7 +145,7 @@ export function LiveCameraAnalyzer({
                 <button
                   type="button"
                   onClick={() => sampler.stop()}
-                  className="rounded-lg bg-yellow-400 px-3.5 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-yellow-300"
+                  className="rounded-lg border border-[var(--gv-amber)]/60 bg-[var(--gv-amber-glow)] px-3.5 py-1.5 text-xs font-semibold text-[var(--gv-amber-bright)] transition"
                 >
                   Pause Analysis
                 </button>
@@ -150,7 +153,7 @@ export function LiveCameraAnalyzer({
                 <button
                   type="button"
                   onClick={() => sampler.start()}
-                  className="rounded-lg bg-teal-400 px-3.5 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-teal-300"
+                  className="rounded-lg bg-[var(--gv-amber)] px-3.5 py-1.5 text-xs font-semibold text-[#1a120b] transition hover:bg-[var(--gv-amber-bright)]"
                 >
                   Resume Analysis
                 </button>
@@ -158,7 +161,7 @@ export function LiveCameraAnalyzer({
               <button
                 type="button"
                 onClick={stopCamera}
-                className="rounded-lg border border-red-500/50 bg-red-500/15 px-3 py-1.5 text-xs font-semibold text-red-300 transition hover:bg-red-500/25"
+                className="rounded-lg border border-[var(--gv-critical)]/50 bg-[var(--gv-critical)]/15 px-3 py-1.5 text-xs font-semibold text-red-300 transition hover:bg-[var(--gv-critical)]/25"
               >
                 Stop Camera
               </button>
@@ -168,7 +171,7 @@ export function LiveCameraAnalyzer({
       </div>
 
       {cameraError && (
-        <p className="rounded-lg border border-red-500/40 bg-red-950/40 px-3 py-2 text-xs text-red-300" role="alert">
+        <p className="rounded-lg border border-[var(--gv-critical)]/40 bg-[var(--gv-critical)]/10 px-3 py-2 text-xs text-red-300" role="alert">
           {cameraError}
         </p>
       )}
@@ -177,7 +180,7 @@ export function LiveCameraAnalyzer({
         ref={videoRef}
         playsInline
         muted
-        className={`max-h-64 w-full rounded-lg border border-slate-800 bg-black object-contain ${
+        className={`max-h-64 w-full rounded-lg border border-[var(--gv-border)] bg-black object-contain ${
           cameraActive ? "block" : "hidden"
         }`}
       />
@@ -185,7 +188,7 @@ export function LiveCameraAnalyzer({
       {cameraActive && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <label className="flex items-center gap-2 text-xs text-slate-300">
+            <label className="flex items-center gap-2 text-xs text-neutral-300">
               <span>Sampling Interval</span>
               <input
                 type="range"
@@ -193,18 +196,18 @@ export function LiveCameraAnalyzer({
                 max={1000}
                 step={100}
                 value={intervalMs}
-                onChange={(e) => setIntervalMs(Number(e.target.value))}
-                className="h-1.5 w-24 accent-cyan-400"
+                onChange={(e) => onIntervalChange(Number(e.target.value))}
+                className="h-1.5 w-24 accent-[#d99b66]"
               />
-              <span className="w-14 text-right font-mono text-cyan-300">{intervalMs} ms</span>
+              <span className="w-14 text-right font-mono text-[var(--gv-amber-bright)]">{intervalMs} ms</span>
             </label>
 
-            <div className="flex flex-wrap gap-4 text-xs text-slate-400">
+            <div className="flex flex-wrap gap-4 text-xs text-neutral-400">
               <span>
-                Frames Analyzed: <strong className="font-mono text-slate-200">{sampler.stats.framesAnalyzed}</strong>
+                Frames Analyzed: <strong className="font-mono text-neutral-200">{sampler.stats.framesAnalyzed}</strong>
               </span>
               <span>
-                Skipped (Busy): <strong className="font-mono text-slate-200">{sampler.stats.droppedFrames}</strong>
+                Skipped (Busy): <strong className="font-mono text-neutral-200">{sampler.stats.droppedFrames}</strong>
               </span>
             </div>
           </div>

@@ -55,13 +55,13 @@ export default function LoginView({ onSuccess }: LoginViewProps) {
   }
 
   return (
-    <main className="relative flex min-h-[calc(100vh-4.5rem)] flex-col items-start justify-center overflow-hidden bg-[#050505] px-6 py-12 lg:px-20">
-      <div className="pointer-events-none absolute top-1/4 -left-20 h-[28rem] w-[28rem] rounded-full bg-[#e99b63]/5 blur-[140px]" />
-      <div className="pointer-events-none absolute bottom-1/4 right-1/4 h-[32rem] w-[32rem] rounded-full bg-[#e99b63]/5 blur-[140px]" />
+    <main className="relative flex min-h-[calc(100vh-4.5rem)] flex-col items-start justify-center overflow-hidden bg-[var(--gv-background)] px-6 py-12 lg:px-20">
+      <div className="pointer-events-none absolute top-1/4 -left-20 h-[28rem] w-[28rem] rounded-full bg-[var(--gv-amber)]/5 blur-[140px]" />
+      <div className="pointer-events-none absolute bottom-1/4 right-1/4 h-[32rem] w-[32rem] rounded-full bg-[var(--gv-amber)]/5 blur-[140px]" />
 
       <div className="relative z-10 w-full max-w-2xl">
-        <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-5 py-2 text-[10px] font-bold uppercase tracking-[0.28em] text-[#e99b63] backdrop-blur-xl">
-          <span className="h-2 w-2 rounded-full bg-[#e99b63] animate-pulse" />
+        <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-[var(--gv-border)] bg-[var(--gv-surface)] px-5 py-2 text-[10px] font-bold uppercase tracking-[0.28em] text-[var(--gv-amber)] backdrop-blur-xl">
+          <span className="h-2 w-2 rounded-full bg-[var(--gv-amber)] animate-pulse" />
           Guardian Vision Safety Ops
         </div>
 
@@ -69,15 +69,15 @@ export default function LoginView({ onSuccess }: LoginViewProps) {
           {displayText.split(" ").map((word, idx) => {
             const isHighlight = word === "GUARDIAN" || word === "VISION";
             return (
-              <span key={idx} className={isHighlight ? "text-[#e99b63]" : ""}>
+              <span key={idx} className={isHighlight ? "text-[var(--gv-amber)]" : ""}>
                 {word}{" "}
               </span>
             );
           })}
-          <span className="ml-1 inline-block h-10 w-1.5 align-middle bg-[#e99b63] animate-pulse" />
+          <span className="ml-1 inline-block h-10 w-1.5 align-middle bg-[var(--gv-amber)] animate-pulse" />
         </h1>
 
-        <div className="w-full max-w-lg rounded-[2rem] border border-white/10 border-t-[#e99b63]/20 bg-white/[0.02] p-8 shadow-[0_20px_80px_rgba(0,0,0,0.5)] backdrop-blur-2xl sm:p-10">
+        <div className="w-full max-w-lg rounded-[2rem] border border-[var(--gv-border)] border-t-[var(--gv-amber)]/30 bg-[var(--gv-surface)] p-8 shadow-[0_20px_80px_rgba(0,0,0,0.6)] backdrop-blur-2xl sm:p-10">
           <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
             <div className="flex flex-col gap-2">
               <label
@@ -94,7 +94,7 @@ export default function LoginView({ onSuccess }: LoginViewProps) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="operator@guardian.vision"
-                className="rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm text-white outline-none transition-all focus:border-[#e99b63]/60"
+                className="rounded-2xl border border-[var(--gv-border)] bg-[var(--gv-background-secondary)] px-5 py-3.5 text-sm text-white outline-none transition-all focus:border-[var(--gv-amber)]"
               />
             </div>
 

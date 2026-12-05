@@ -72,7 +72,10 @@ export function signSessionToken(user: AuthenticatedOperator, nowSec = Math.floo
   return `${payload}.${sig}`;
 }
 
-export function verifySessionToken(token: string | undefined, nowSec = Math.floor(Date.now() / 1000)): AuthenticatedOperator | null {
+export function verifySessionTokenWithMeta(
+  token: string | undefined,
+  nowSec = Math.floor(Date.now() / 1000),
+): { user: AuthenticatedOperator; issuedAt: string | null } | null {
   if (!token) return null;
   const secret = getAuthSecret();
   if (!secret) return null;
@@ -86,13 +89,20 @@ export function verifySessionToken(token: string | undefined, nowSec = Math.floo
   try {
     const decoded = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
       user?: AuthenticatedOperator;
+      iat?: number;
       exp?: number;
     };
     if (!decoded.user || typeof decoded.exp !== "number" || decoded.exp <= nowSec) {
       return null;
     }
-    return decoded.user;
+    const issuedAt =
+      typeof decoded.iat === "number" ? new Date(decoded.iat * 1000).toISOString() : null;
+    return { user: decoded.user, issuedAt };
   } catch {
     return null;
   }
+}
+
+export function verifySessionToken(token: string | undefined, nowSec = Math.floor(Date.now() / 1000)): AuthenticatedOperator | null {
+  return verifySessionTokenWithMeta(token, nowSec)?.user ?? null;
 }

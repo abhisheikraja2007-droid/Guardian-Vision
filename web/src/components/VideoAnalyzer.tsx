@@ -5,6 +5,8 @@ import { useFrameSampler } from "@/hooks/useFrameSampler";
 
 interface VideoAnalyzerProps {
   active: boolean;
+  intervalMs: number;
+  onIntervalChange: (ms: number) => void;
   onInferFrame: (blob: Blob, previewUrl: string, requestId: number) => Promise<void>;
   onResetTelemetry: () => void;
 }
@@ -18,6 +20,8 @@ function formatSeconds(sec: number): string {
 
 export function VideoAnalyzer({
   active,
+  intervalMs,
+  onIntervalChange,
   onInferFrame,
   onResetTelemetry,
 }: VideoAnalyzerProps) {
@@ -28,7 +32,6 @@ export function VideoAnalyzer({
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
-  const [intervalMs, setIntervalMs] = useState<number>(1000);
   const [duration, setDuration] = useState<number>(0);
   const [currentTime, setCurrentTime] = useState<number>(0);
 
@@ -150,16 +153,16 @@ export function VideoAnalyzer({
   const progressPct = duration > 0 ? Math.min(100, Math.round((currentTime / duration) * 100)) : 0;
 
   return (
-    <div className="space-y-4 rounded-xl border border-slate-800 bg-[#111827] p-4">
+    <div className="space-y-4 rounded-xl border border-[var(--gv-border)] bg-[var(--gv-background-secondary)] p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold text-slate-100">Video Upload Analysis (.mp4)</h3>
-          <p className="text-xs text-slate-400">
+          <h3 className="text-sm font-semibold text-neutral-100">Video Upload Analysis (.mp4)</h3>
+          <p className="text-xs text-neutral-400">
             Extracts video frames sequentially with single-request backpressure.
           </p>
         </div>
 
-        <label className="cursor-pointer rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3.5 py-2 text-xs font-semibold text-cyan-300 transition hover:bg-cyan-500/20">
+        <label className="cursor-pointer rounded-lg border border-[var(--gv-amber)]/50 bg-[var(--gv-amber-glow)] px-3.5 py-2 text-xs font-semibold text-[var(--gv-amber-bright)] transition hover:bg-[var(--gv-amber)]/20">
           <span>{fileName ? "Change MP4" : "Select MP4 Video"}</span>
           <input
             type="file"
@@ -171,7 +174,7 @@ export function VideoAnalyzer({
       </div>
 
       {fileError && (
-        <p className="rounded-lg border border-red-500/40 bg-red-950/40 px-3 py-2 text-xs text-red-300" role="alert">
+        <p className="rounded-lg border border-[var(--gv-critical)]/40 bg-[var(--gv-critical)]/10 px-3 py-2 text-xs text-red-300" role="alert">
           {fileError}
         </p>
       )}
@@ -186,19 +189,19 @@ export function VideoAnalyzer({
             onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
             onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime || 0)}
             onEnded={() => sampler.stop()}
-            className="max-h-64 w-full rounded-lg border border-slate-800 bg-black object-contain"
+            className="max-h-64 w-full rounded-lg border border-[var(--gv-border)] bg-black object-contain"
           />
 
           <div className="space-y-1.5">
-            <div className="flex justify-between text-xs text-slate-400">
+            <div className="flex justify-between text-xs text-neutral-400">
               <span className="truncate">{fileName}</span>
               <span className="font-mono">
                 {formatSeconds(currentTime)} / {formatSeconds(duration)} ({progressPct}%)
               </span>
             </div>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
               <div
-                className="h-full bg-cyan-400 transition-all"
+                className="h-full bg-[var(--gv-amber)] transition-all"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
@@ -210,7 +213,7 @@ export function VideoAnalyzer({
                 <button
                   type="button"
                   onClick={() => void handleStart()}
-                  className="rounded-lg bg-cyan-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-cyan-400"
+                  className="rounded-lg bg-[var(--gv-amber)] px-3.5 py-1.5 text-xs font-semibold text-[#1a120b] transition hover:bg-[var(--gv-amber-bright)]"
                 >
                   Start Analysis
                 </button>
@@ -218,7 +221,7 @@ export function VideoAnalyzer({
                 <button
                   type="button"
                   onClick={handlePause}
-                  className="rounded-lg bg-yellow-400 px-3.5 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-yellow-300"
+                  className="rounded-lg border border-[var(--gv-amber)]/60 bg-[var(--gv-amber-glow)] px-3.5 py-1.5 text-xs font-semibold text-[var(--gv-amber-bright)] transition"
                 >
                   Pause
                 </button>
@@ -226,13 +229,13 @@ export function VideoAnalyzer({
               <button
                 type="button"
                 onClick={handleStop}
-                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-500"
+                className="rounded-lg border border-[var(--gv-border)] bg-[var(--gv-surface)] px-3 py-1.5 text-xs font-medium text-neutral-300 hover:border-[var(--gv-amber)]/50"
               >
                 Stop
               </button>
             </div>
 
-            <label className="flex items-center gap-2 text-xs text-slate-300">
+            <label className="flex items-center gap-2 text-xs text-neutral-300">
               <span>Sampling Interval</span>
               <input
                 type="range"
@@ -240,23 +243,23 @@ export function VideoAnalyzer({
                 max={1000}
                 step={100}
                 value={intervalMs}
-                onChange={(e) => setIntervalMs(Number(e.target.value))}
-                className="h-1.5 w-24 accent-cyan-400"
+                onChange={(e) => onIntervalChange(Number(e.target.value))}
+                className="h-1.5 w-24 accent-[#d99b66]"
               />
-              <span className="w-14 text-right font-mono text-cyan-300">{intervalMs} ms</span>
+              <span className="w-14 text-right font-mono text-[var(--gv-amber-bright)]">{intervalMs} ms</span>
             </label>
           </div>
 
-          <div className="flex flex-wrap gap-4 border-t border-slate-800 pt-2.5 text-xs text-slate-400">
+          <div className="flex flex-wrap gap-4 border-t border-[var(--gv-border)] pt-2.5 text-xs text-neutral-400">
             <span>
-              Frames Analyzed: <strong className="font-mono text-slate-200">{sampler.stats.framesAnalyzed}</strong>
+              Frames Analyzed: <strong className="font-mono text-neutral-200">{sampler.stats.framesAnalyzed}</strong>
             </span>
             <span>
-              Skipped (Busy): <strong className="font-mono text-slate-200">{sampler.stats.droppedFrames}</strong>
+              Skipped (Busy): <strong className="font-mono text-neutral-200">{sampler.stats.droppedFrames}</strong>
             </span>
             <span>
               Pipeline:{" "}
-              <strong className={sampler.stats.isInFlight ? "text-cyan-300" : "text-slate-300"}>
+              <strong className={sampler.stats.isInFlight ? "text-[var(--gv-amber-bright)]" : "text-neutral-300"}>
                 {sampler.stats.isInFlight ? "Analyzing frame..." : sampler.stats.isSampling ? "Active" : "Idle"}
               </strong>
             </span>

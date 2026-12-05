@@ -3,52 +3,79 @@
 import { ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
 import { HeaderClockAndStatus } from "@/components/HeaderClockAndStatus";
 import { HeatmapViewer } from "@/components/HeatmapViewer";
+import { IncidentsAndProtocols } from "@/components/IncidentsAndProtocols";
 import { LiveAlertBanner } from "@/components/LiveAlertBanner";
 import { LiveCameraAnalyzer } from "@/components/LiveCameraAnalyzer";
+import { LiveSessionAnalytics } from "@/components/LiveSessionAnalytics";
 import LoginView from "@/components/LoginView";
 import { MonitoringModeSelector } from "@/components/MonitoringModeSelector";
 import { ThresholdConfiguration } from "@/components/ThresholdConfiguration";
 import { VideoAnalyzer } from "@/components/VideoAnalyzer";
 import { useAlertEngine } from "@/hooks/useAlertEngine";
 import type { AuthenticatedOperator } from "@/lib/auth";
-import { IncidentRecord, MonitoringMode, NormalizedROI } from "@/lib/incidents";
+import type { IncidentRecord, MonitoringMode, NormalizedROI } from "@/lib/incidents";
 import {
   BackendPredictResponse,
   INITIAL_OPERATIONAL_METRICS,
   mapPredictToOperationalMetrics,
   OperationalMetrics,
 } from "@/lib/metricsAdapter";
+import {
+  appendSessionRecord,
+  createCompactThumbnail,
+  SessionFrameRecord,
+} from "@/lib/sessionAnalytics";
+import type { SopAuditEvent, SopChecklistItem } from "@/lib/sop";
 
-type NavTab = "monitor" | "incidents" | "protocol" | "analytics" | "status";
+type WorkspaceTab = "monitor" | "incidents";
 
-const NAV_ITEMS: Array<{ id: NavTab; label: string; alert?: boolean }> = [
+const WORKSPACE_ITEMS: Array<{ id: WorkspaceTab; label: string }> = [
   { id: "monitor", label: "Live Monitor" },
-  { id: "incidents", label: "Incident Ledger" },
-  { id: "protocol", label: "Response Protocol", alert: true },
-  { id: "analytics", label: "Threat Analytics" },
-  { id: "status", label: "System Status" },
+  { id: "incidents", label: "Incidents & Protocols" },
 ];
 
 export default function GuardianVisionApp() {
   const [user, setUser] = useState<AuthenticatedOperator | null>(null);
+  const [sessionStartedAt, setSessionStartedAt] = useState<string | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
 
-  const [tab, setTab] = useState<NavTab>("monitor");
+  const [tab, setTab] = useState<WorkspaceTab>("monitor");
   const [mode, setMode] = useState<MonitoringMode>("single_frame");
+  const [samplingIntervalMs, setSamplingIntervalMs] = useState<number>(1000);
   const [metrics, setMetrics] = useState<OperationalMetrics>(INITIAL_OPERATIONAL_METRICS);
+  const [backendRiskLevel, setBackendRiskLevel] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [heatmapB64, setHeatmapB64] = useState<string | null>(null);
   const [roi, setRoi] = useState<NormalizedROI | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const [serviceHealthLabel, setServiceHealthLabel] = useState<string>("Checking...");
+  const [lastHealthCheckAt, setLastHealthCheckAt] = useState<string | null>(null);
+
+  const [sessionRecords, setSessionRecords] = useState<SessionFrameRecord[]>([]);
+  const [selectedFrameId, setSelectedFrameId] = useState<string | null>(null);
+
   const [incidents, setIncidents] = useState<IncidentRecord[]>([]);
   const [incidentNotice, setIncidentNotice] = useState<string | null>(null);
+  const [sopItems, setSopItems] = useState<SopChecklistItem[]>([]);
+  const [sopAuditLog, setSopAuditLog] = useState<SopAuditEvent[]>([]);
 
   const requestIdRef = useRef(0);
   const singleFrameObjectUrlRef = useRef<string | null>(null);
 
   const alertEngine = useAlertEngine(metrics.crowdCount, mode);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const legacyTab = params.get("tab") || window.location.hash.replace(/^#/, "");
+    if (legacyTab === "incidents" || legacyTab === "protocol") {
+      setTab("incidents");
+    } else if (legacyTab === "analytics" || legacyTab === "status" || legacyTab === "monitor") {
+      setTab("monitor");
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -58,18 +85,23 @@ export default function GuardianVisionApp() {
         const data = (await res.json()) as {
           authenticated?: boolean;
           user?: AuthenticatedOperator | null;
+          sessionStartedAt?: string | null;
         };
-        return data.authenticated && data.user ? data.user : null;
+        return data.authenticated && data.user
+          ? { user: data.user, sessionStartedAt: data.sessionStartedAt ?? null }
+          : null;
       })
-      .then((u) => {
+      .then((session) => {
         if (active) {
-          setUser(u);
+          setUser(session?.user ?? null);
+          setSessionStartedAt(session?.sessionStartedAt ?? null);
           setAuthChecked(true);
         }
       })
       .catch(() => {
         if (active) {
           setUser(null);
+          setSessionStartedAt(null);
           setAuthChecked(true);
         }
       });
@@ -82,26 +114,43 @@ export default function GuardianVisionApp() {
     if (!user) return;
     let active = true;
 
-    fetch("/api/health")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: { status?: string; model_loaded?: boolean } | null) => {
-        if (!active) return;
-        setMetrics((prev) => {
-          if (prev.analyzedAt !== null) return prev;
-          if (!d) return { ...prev, engineStatus: "Unavailable" };
-          return {
-            ...prev,
-            engineStatus: d.model_loaded ? "Standby" : "Warming Up",
-          };
+    const pollHealth = () => {
+      fetch("/api/health")
+        .then(async (r) => {
+          const payload = r.ok
+            ? ((await r.json()) as { status?: string; model_loaded?: boolean })
+            : null;
+          return { ok: r.ok, payload };
+        })
+        .then(({ ok, payload }) => {
+          if (!active) return;
+          setLastHealthCheckAt(new Date().toISOString());
+          if (!ok || !payload) {
+            setServiceHealthLabel("Unavailable");
+            setMetrics((prev) => ({ ...prev, engineStatus: "Unavailable" }));
+            return;
+          }
+          setServiceHealthLabel(payload.model_loaded ? "Ready" : "Warming Up");
+          setMetrics((prev) => {
+            if (prev.analyzedAt !== null && prev.engineStatus === "Online") {
+              return prev;
+            }
+            return {
+              ...prev,
+              engineStatus: payload.model_loaded ? "Standby" : "Warming Up",
+            };
+          });
+        })
+        .catch(() => {
+          if (!active) return;
+          setLastHealthCheckAt(new Date().toISOString());
+          setServiceHealthLabel("Unavailable");
+          setMetrics((prev) => ({ ...prev, engineStatus: "Unavailable" }));
         });
-      })
-      .catch(() => {
-        if (active) {
-          setMetrics((prev) =>
-            prev.analyzedAt === null ? { ...prev, engineStatus: "Unavailable" } : prev,
-          );
-        }
-      });
+    };
+
+    pollHealth();
+    const healthTimer = window.setInterval(pollHealth, 30000);
 
     fetch("/api/incidents")
       .then((r) => (r.ok ? r.json() : null))
@@ -116,8 +165,22 @@ export default function GuardianVisionApp() {
       })
       .catch(() => {});
 
+    fetch("/api/sop")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { items?: SopChecklistItem[]; auditLog?: SopAuditEvent[] } | null) => {
+        if (!active || !d) return;
+        if (Array.isArray(d.items)) {
+          setSopItems(d.items);
+        }
+        if (Array.isArray(d.auditLog)) {
+          setSopAuditLog(d.auditLog);
+        }
+      })
+      .catch(() => {});
+
     return () => {
       active = false;
+      window.clearInterval(healthTimer);
     };
   }, [user]);
 
@@ -138,6 +201,8 @@ export default function GuardianVisionApp() {
     }
     setPreviewUrl(null);
     setHeatmapB64(null);
+    setBackendRiskLevel(null);
+    setSelectedFrameId(null);
     setError(null);
     setLoading(false);
     setMetrics((prev) => ({
@@ -153,8 +218,12 @@ export default function GuardianVisionApp() {
       clearAnalysisState();
       setRoi(null);
       setMode("single_frame");
+      setSessionRecords([]);
       setIncidents([]);
+      setSopItems([]);
+      setSopAuditLog([]);
       setTab("monitor");
+      setSessionStartedAt(null);
       setUser(null);
     }
   }
@@ -166,7 +235,12 @@ export default function GuardianVisionApp() {
   };
 
   const runInferenceBlob = useCallback(
-    async (fileOrBlob: Blob, nextPreviewUrl: string, externalReqId?: number) => {
+    async (
+      fileOrBlob: Blob,
+      nextPreviewUrl: string,
+      externalReqId?: number,
+      activeMode: MonitoringMode = mode,
+    ) => {
       const reqId = externalReqId ?? ++requestIdRef.current;
       if (externalReqId !== undefined) {
         requestIdRef.current = externalReqId;
@@ -197,11 +271,33 @@ export default function GuardianVisionApp() {
         const data = (await res.json()) as BackendPredictResponse;
         if (reqId !== requestIdRef.current) return;
 
-        setMetrics(mapPredictToOperationalMetrics(data, elapsed));
-        setHeatmapB64(data.heatmap_png_base64 || null);
+        const mapped = mapPredictToOperationalMetrics(data, elapsed);
+        setMetrics(mapped);
+        setBackendRiskLevel(typeof data.risk_level === "string" ? data.risk_level : null);
+        const heatmap = data.heatmap_png_base64 || null;
+        setHeatmapB64(heatmap);
+
+        const compactThumb = await createCompactThumbnail(nextPreviewUrl);
+        if (reqId !== requestIdRef.current) return;
+
+        const recordId = `frame-${Date.now()}-${reqId}`;
+        const nextRecord: SessionFrameRecord = {
+          id: recordId,
+          timestamp: mapped.analyzedAt ?? new Date().toISOString(),
+          count: mapped.crowdCount,
+          peakDensity: mapped.peakDensity,
+          riskLevel: typeof data.risk_level === "string" ? data.risk_level : null,
+          latencyMs: mapped.latencyMs,
+          mode: activeMode,
+          thumbnailUrl: compactThumb,
+          heatmapBase64: heatmap,
+        };
+        setSessionRecords((prev) => appendSessionRecord(prev, nextRecord));
+        setSelectedFrameId(recordId);
       } catch {
         if (reqId !== requestIdRef.current) return;
         setHeatmapB64(null);
+        setBackendRiskLevel(null);
         setError("Analysis could not be completed. Verify the inference service is reachable.");
         setMetrics({
           crowdCount: null,
@@ -219,7 +315,7 @@ export default function GuardianVisionApp() {
         }
       }
     },
-    [],
+    [mode],
   );
 
   async function handleSingleFileChange(e: ChangeEvent<HTMLInputElement>) {
@@ -231,24 +327,43 @@ export default function GuardianVisionApp() {
     const nextUrl = URL.createObjectURL(file);
     singleFrameObjectUrlRef.current = nextUrl;
     setHeatmapB64(null);
-    await runInferenceBlob(file, nextUrl);
+    await runInferenceBlob(file, nextUrl, undefined, "single_frame");
   }
 
-  const handleLogIncident = async (notes: string) => {
-    const activeAlert = alertEngine.activeAlert;
-    if (!activeAlert) return;
+  const handleSelectSessionFrame = (record: SessionFrameRecord) => {
+    setSelectedFrameId(record.id);
+    setPreviewUrl(record.thumbnailUrl);
+    setHeatmapB64(record.heatmapBase64);
+    setBackendRiskLevel(record.riskLevel);
+    setMetrics({
+      crowdCount: record.count,
+      peakDensity: record.peakDensity,
+      densityUnit: record.peakDensity !== null ? "peak density" : null,
+      safetyStatus:
+        record.riskLevel === "Normal" ||
+        record.riskLevel === "Elevated" ||
+        record.riskLevel === "Critical"
+          ? record.riskLevel
+          : "Assessment unavailable",
+      engineStatus: "Online",
+      latencyMs: record.latencyMs,
+      latencyLabel: record.latencyMs !== null ? "Inference time" : null,
+      analyzedAt: record.timestamp,
+    });
+  };
 
+  const persistIncident = async (payload: {
+    mode: MonitoringMode;
+    count: number;
+    threshold: number;
+    level: "Elevated" | "Critical";
+    notes: string;
+    roi: NormalizedROI | null;
+  }) => {
     const res = await fetch("/api/incidents", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        mode: activeAlert.mode,
-        count: activeAlert.count,
-        threshold: activeAlert.threshold,
-        level: activeAlert.level,
-        notes,
-        roi,
-      }),
+      body: JSON.stringify(payload),
     });
     const data = (await res.json()) as {
       incident?: IncidentRecord;
@@ -264,22 +379,65 @@ export default function GuardianVisionApp() {
     }
   };
 
+  const handleLogAlertIncident = async (notes: string) => {
+    const activeAlert = alertEngine.activeAlert;
+    if (!activeAlert) return;
+    await persistIncident({
+      mode: activeAlert.mode,
+      count: activeAlert.count,
+      threshold: activeAlert.threshold,
+      level: activeAlert.level,
+      notes,
+      roi,
+    });
+  };
+
+  const handleLogManualIncident = async (input: {
+    mode: MonitoringMode;
+    count: number;
+    threshold: number;
+    level: "Elevated" | "Critical";
+    notes: string;
+  }) => {
+    await persistIncident({ ...input, roi: null });
+  };
+
+  const handleToggleSopItem = async (itemId: string, checked: boolean, note: string) => {
+    const res = await fetch("/api/sop", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ itemId, checked, note }),
+    });
+    const data = (await res.json()) as {
+      items?: SopChecklistItem[];
+      auditLog?: SopAuditEvent[];
+      error?: string;
+    };
+    if (!res.ok || !Array.isArray(data.items)) {
+      throw new Error(data.error || "Unable to update protocol checklist.");
+    }
+    setSopItems(data.items);
+    if (Array.isArray(data.auditLog)) {
+      setSopAuditLog(data.auditLog);
+    }
+  };
+
   const activeSectionTitle =
-    NAV_ITEMS.find((item) => item.id === tab)?.label ?? "Live Monitor";
+    WORKSPACE_ITEMS.find((item) => item.id === tab)?.label ?? "Live Monitor";
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#0B0F17] text-slate-100">
+    <div className="flex min-h-screen flex-col bg-[var(--gv-background)] text-neutral-100">
       {!user ? (
-        <header className="flex items-center justify-between border-b border-slate-800/80 bg-[#0B0F17] px-6 py-4 lg:px-10">
+        <header className="flex items-center justify-between border-b border-[var(--gv-border)] bg-[var(--gv-background)] px-6 py-4 lg:px-10">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-400 to-teal-500 shadow-[0_0_16px_rgba(6,182,212,0.35)]">
-              <span className="text-sm font-black text-slate-950">GV</span>
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-[var(--gv-amber-bright)] to-[#b46a3d] shadow-[0_0_16px_rgba(217,155,102,0.3)]">
+              <span className="text-sm font-black text-[#1a120b]">GV</span>
             </div>
-            <span className="text-lg font-semibold uppercase tracking-widest text-slate-100">
-              Guardian <span className="text-cyan-400">Vision</span>
+            <span className="text-lg font-semibold uppercase tracking-widest text-neutral-100">
+              Guardian <span className="text-[var(--gv-amber)]">Vision</span>
             </span>
           </div>
-          <span className="rounded-full border border-slate-800 bg-[#111827] px-3.5 py-1.5 text-xs font-medium uppercase tracking-wider text-slate-400">
+          <span className="rounded-full border border-[var(--gv-border)] bg-[var(--gv-surface)] px-3.5 py-1.5 text-xs font-medium uppercase tracking-wider text-neutral-400">
             Auth Required
           </span>
         </header>
@@ -287,6 +445,10 @@ export default function GuardianVisionApp() {
         <HeaderClockAndStatus
           sectionTitle={activeSectionTitle}
           engineStatus={metrics.engineStatus}
+          serviceHealthLabel={serviceHealthLabel}
+          lastHealthCheckAt={lastHealthCheckAt}
+          lastLatencyMs={metrics.latencyMs}
+          sessionStartedAt={sessionStartedAt}
           activeAlertLevel={alertEngine.evaluation.level}
           alertTriggerCount={alertEngine.alertTriggerCount}
           operator={user}
@@ -295,25 +457,30 @@ export default function GuardianVisionApp() {
       )}
 
       {!authChecked ? (
-        <main className="flex flex-1 items-center justify-center p-8 text-xs uppercase tracking-widest text-slate-400">
+        <main className="flex flex-1 items-center justify-center p-8 text-xs uppercase tracking-widest text-neutral-400">
           Verifying operator session...
         </main>
       ) : !user ? (
-        <LoginView onSuccess={(authed) => setUser(authed)} />
+        <LoginView
+          onSuccess={(authed) => {
+            setUser(authed);
+            setSessionStartedAt(new Date().toISOString());
+          }}
+        />
       ) : (
         <div className="flex flex-1 flex-col lg:flex-row">
-          <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-slate-800/80 bg-[#080C13] p-5 lg:flex">
+          <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-[var(--gv-border)] bg-[var(--gv-background-secondary)] p-5 lg:flex">
             <div className="space-y-6">
-              <div className="border-b border-slate-800/80 pb-5">
+              <div className="border-b border-[var(--gv-border)] pb-5">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-400 to-teal-500 text-xs font-black text-slate-950">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[var(--gv-amber-bright)] to-[#b46a3d] text-xs font-black text-[#1a120b]">
                     GV
                   </div>
                   <div>
-                    <p className="text-sm font-bold uppercase tracking-wider text-slate-100">
-                      Guardian <span className="text-cyan-400">Vision</span>
+                    <p className="text-sm font-bold uppercase tracking-wider text-neutral-100">
+                      Guardian <span className="text-[var(--gv-amber)]">Vision</span>
                     </p>
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-teal-400">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--gv-amber)]">
                       Crowd Safety
                     </p>
                   </div>
@@ -321,10 +488,10 @@ export default function GuardianVisionApp() {
               </div>
 
               <nav className="flex flex-col gap-1.5" aria-label="Sidebar navigation">
-                <p className="mb-1 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-500">
-                  Navigation
+                <p className="mb-1 px-3 text-[10px] font-bold uppercase tracking-widest text-neutral-500">
+                  Workspaces
                 </p>
-                {NAV_ITEMS.map((item) => {
+                {WORKSPACE_ITEMS.map((item) => {
                   const isActive = tab === item.id;
                   return (
                     <button
@@ -333,15 +500,13 @@ export default function GuardianVisionApp() {
                       onClick={() => setTab(item.id)}
                       className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-sm font-medium transition ${
                         isActive
-                          ? item.alert
-                            ? "border-l-2 border-red-400 bg-red-500/10 text-red-300"
-                            : "border-l-2 border-cyan-400 bg-cyan-500/10 text-cyan-300"
-                          : "text-slate-400 hover:bg-slate-900 hover:text-slate-100"
+                          ? "border-l-2 border-[var(--gv-amber)] bg-[var(--gv-amber-glow)] text-[var(--gv-amber-bright)]"
+                          : "text-neutral-400 hover:bg-[var(--gv-surface)] hover:text-neutral-100"
                       }`}
                     >
                       <span>{item.label}</span>
                       {item.id === "incidents" && incidents.length > 0 && (
-                        <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] text-slate-300">
+                        <span className="rounded bg-black/50 px-1.5 py-0.5 font-mono text-[11px] text-neutral-300">
                           {incidents.length}
                         </span>
                       )}
@@ -351,25 +516,34 @@ export default function GuardianVisionApp() {
               </nav>
             </div>
 
-            <div className="border-t border-slate-800/80 pt-4 text-xs text-slate-500">
-              <p className="font-medium text-slate-300">{user.name}</p>
-              {user.role && <p className="uppercase tracking-wider">{user.role}</p>}
+            <div className="space-y-3 border-t border-[var(--gv-border)] pt-4 text-xs text-neutral-400">
+              <div>
+                <p className="font-medium text-neutral-200">{user.name}</p>
+                {user.role && <p className="text-[11px] uppercase tracking-wider">{user.role}</p>}
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                className="w-full rounded-lg border border-[var(--gv-border)] bg-[var(--gv-surface)] px-3 py-2 text-left text-xs font-medium text-neutral-300 transition hover:border-[var(--gv-amber)]/60 hover:text-[var(--gv-amber)]"
+              >
+                Sign Out
+              </button>
             </div>
           </aside>
 
           <nav
-            className="flex gap-1.5 overflow-x-auto border-b border-slate-800 bg-[#080C13] px-4 py-2.5 lg:hidden"
+            className="flex gap-1.5 overflow-x-auto border-b border-[var(--gv-border)] bg-[var(--gv-background-secondary)] px-4 py-2.5 lg:hidden"
             aria-label="Mobile navigation"
           >
-            {NAV_ITEMS.map((item) => (
+            {WORKSPACE_ITEMS.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
                 className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium ${
                   tab === item.id
-                    ? "bg-cyan-500/20 text-cyan-300"
-                    : "bg-slate-900 text-slate-400"
+                    ? "bg-[var(--gv-amber-glow)] text-[var(--gv-amber-bright)] border border-[var(--gv-amber)]/40"
+                    : "bg-[var(--gv-surface)] text-neutral-400"
                 }`}
               >
                 {item.label}
@@ -395,11 +569,11 @@ export default function GuardianVisionApp() {
                 sub={metrics.analyzedAt ? "From latest frame" : "No active assessment"}
                 tone={
                   metrics.safetyStatus === "Normal"
-                    ? "teal"
+                    ? "online"
                     : metrics.safetyStatus === "Elevated"
-                      ? "yellow"
+                      ? "amber"
                       : metrics.safetyStatus === "Critical"
-                        ? "red"
+                        ? "critical"
                         : "neutral"
                 }
               />
@@ -413,11 +587,11 @@ export default function GuardianVisionApp() {
                 }
                 tone={
                   metrics.engineStatus === "Online"
-                    ? "teal"
-                    : metrics.engineStatus === "Warming Up"
-                      ? "yellow"
+                    ? "online"
+                    : metrics.engineStatus === "Warming Up" || metrics.engineStatus === "Standby"
+                      ? "amber"
                       : metrics.engineStatus === "Unavailable"
-                        ? "red"
+                        ? "critical"
                         : "neutral"
                 }
               />
@@ -427,36 +601,36 @@ export default function GuardianVisionApp() {
               alert={alertEngine.activeAlert}
               roi={roi}
               onDismiss={alertEngine.dismissBanner}
-              onLogIncident={handleLogIncident}
+              onLogIncident={handleLogAlertIncident}
             />
 
             {tab === "monitor" && (
               <div className="space-y-6">
-                <section className="space-y-4 rounded-2xl border border-slate-800 bg-[#111827]/75 p-5">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <h2 className="text-base font-semibold text-slate-100">
-                        Monitoring Input Workspace
-                      </h2>
-                      <p className="text-xs text-slate-400">
-                        Switch between still-frame inspection, MP4 stream sampling, or live workstation camera.
-                      </p>
-                    </div>
+                <section className="space-y-4 rounded-2xl border border-[var(--gv-border)] bg-[var(--gv-surface)] p-5">
+                  <div>
+                    <h2 className="text-base font-semibold text-neutral-100">
+                      Monitoring Input Workspace
+                    </h2>
+                    <p className="text-xs text-neutral-400">
+                      Switch between still-frame inspection, MP4 stream sampling, or live workstation camera.
+                    </p>
                   </div>
 
                   <MonitoringModeSelector mode={mode} onChange={handleModeChange} />
 
                   {mode === "single_frame" && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-[#0B0F17] p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--gv-border)] bg-[var(--gv-background-secondary)] p-4">
                       <div>
-                        <p className="text-sm font-medium text-slate-200">Single Frame Upload</p>
-                        <p className="text-xs text-slate-400">
+                        <p className="text-sm font-medium text-neutral-200">Single Frame Upload</p>
+                        <p className="text-xs text-neutral-400">
                           Supports standard image formats accepted by the inference service.
                         </p>
                       </div>
                       <label
-                        className={`rounded-lg bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 transition ${
-                          loading ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:bg-cyan-400"
+                        className={`rounded-lg bg-[var(--gv-amber)] px-4 py-2 text-xs font-semibold text-[#1a120b] transition ${
+                          loading
+                            ? "cursor-not-allowed opacity-60"
+                            : "cursor-pointer hover:bg-[var(--gv-amber-bright)]"
                         }`}
                       >
                         {loading ? "Analyzing Frame..." : "Upload Image Frame"}
@@ -474,8 +648,10 @@ export default function GuardianVisionApp() {
                   {mode === "video_upload" && (
                     <VideoAnalyzer
                       active={mode === "video_upload" && tab === "monitor"}
+                      intervalMs={samplingIntervalMs}
+                      onIntervalChange={setSamplingIntervalMs}
                       onInferFrame={(blob, nextPreview, reqId) =>
-                        runInferenceBlob(blob, nextPreview, reqId)
+                        runInferenceBlob(blob, nextPreview, reqId, "video_upload")
                       }
                       onResetTelemetry={clearAnalysisState}
                     />
@@ -484,8 +660,10 @@ export default function GuardianVisionApp() {
                   {mode === "live_camera" && (
                     <LiveCameraAnalyzer
                       active={mode === "live_camera" && tab === "monitor"}
+                      intervalMs={samplingIntervalMs}
+                      onIntervalChange={setSamplingIntervalMs}
                       onInferFrame={(blob, nextPreview, reqId) =>
-                        runInferenceBlob(blob, nextPreview, reqId)
+                        runInferenceBlob(blob, nextPreview, reqId, "live_camera")
                       }
                       onResetTelemetry={clearAnalysisState}
                     />
@@ -494,14 +672,14 @@ export default function GuardianVisionApp() {
                   {error && (
                     <div
                       role="alert"
-                      className="rounded-xl border border-red-500/40 bg-red-950/40 p-3 text-xs text-red-300"
+                      className="rounded-xl border border-[var(--gv-critical)]/40 bg-[var(--gv-critical)]/10 p-3 text-xs text-red-300"
                     >
                       {error}
                     </div>
                   )}
                 </section>
 
-                <section className="rounded-2xl border border-slate-800 bg-[#111827]/75 p-5">
+                <section className="rounded-2xl border border-[var(--gv-border)] bg-[var(--gv-surface)] p-5">
                   <HeatmapViewer
                     originalSrc={previewUrl}
                     heatmapBase64={heatmapB64}
@@ -516,136 +694,36 @@ export default function GuardianVisionApp() {
                   validation={alertEngine.validation}
                   evaluation={alertEngine.evaluation}
                   isMuted={alertEngine.isMuted}
+                  samplingIntervalMs={samplingIntervalMs}
                   onChange={alertEngine.updateThresholds}
                   onToggleMute={alertEngine.toggleMute}
+                  onSamplingIntervalChange={setSamplingIntervalMs}
+                />
+
+                <LiveSessionAnalytics
+                  records={sessionRecords}
+                  selectedFrameId={selectedFrameId}
+                  onSelectFrame={handleSelectSessionFrame}
+                  onClearSession={() => {
+                    setSessionRecords([]);
+                    setSelectedFrameId(null);
+                  }}
+                  loading={loading}
+                  error={error}
                 />
               </div>
             )}
 
             {tab === "incidents" && (
-              <section className="space-y-4 rounded-2xl border border-slate-800 bg-[#111827]/75 p-6">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h2 className="text-lg font-semibold text-slate-100">Incident Ledger</h2>
-                    {incidentNotice && (
-                      <p className="text-xs text-slate-400">{incidentNotice}</p>
-                    )}
-                  </div>
-                  <span className="rounded-full border border-slate-700 bg-slate-900 px-3 py-1 font-mono text-xs text-slate-300">
-                    {incidents.length} logged
-                  </span>
-                </div>
-
-                {incidents.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-800 bg-[#0B0F17] p-8 text-center text-xs text-slate-400">
-                    No incidents logged yet. Trigger an Elevated or Critical alert in Live Monitor and click Log Incident.
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {incidents.map((item) => (
-                      <article
-                        key={item.id}
-                        className="rounded-xl border border-slate-800 bg-[#0B0F17] p-4 text-xs"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={`rounded px-2 py-0.5 font-semibold uppercase ${
-                                item.level === "Critical"
-                                  ? "bg-red-500/20 text-red-300"
-                                  : "bg-yellow-500/20 text-yellow-300"
-                              }`}
-                            >
-                              {item.level}
-                            </span>
-                            <span className="font-mono text-slate-300">
-                              Count {item.count} / Threshold {item.threshold}
-                            </span>
-                          </div>
-                          <span className="font-mono text-slate-500">
-                            {new Date(item.createdAt).toLocaleString()}
-                          </span>
-                        </div>
-                        {item.notes && <p className="mt-2 text-slate-200">{item.notes}</p>}
-                        <p className="mt-2 text-slate-500">
-                          Operator: {item.operatorName} ({item.operatorEmail}) · Mode: {item.mode}
-                        </p>
-                      </article>
-                    ))}
-                  </div>
-                )}
-              </section>
-            )}
-
-            {tab === "protocol" && (
-              <section className="space-y-4 rounded-2xl border border-red-500/25 bg-[#111827]/75 p-6">
-                <h2 className="text-lg font-semibold text-red-300">
-                  Response Protocol · Crowd Safety Guidance
-                </h2>
-                <div className="space-y-3 text-xs leading-relaxed text-slate-300">
-                  <p>
-                    <strong>1. Elevated Occupancy:</strong> Monitor bottleneck entryways and open secondary egress routes when crowd count rises rapidly across consecutive frames.
-                  </p>
-                  <p>
-                    <strong>2. High Density Zones:</strong> Dispatch stewards to high-concentration regions highlighted in the density overlay to prevent compression buildup.
-                  </p>
-                  <p>
-                    <strong>3. Assessment Availability:</strong> Automated risk tiering requires calibrated zone thresholds; when unavailable, operators should configure alert thresholds or inspect the density overlay directly.
-                  </p>
-                </div>
-              </section>
-            )}
-
-            {tab === "analytics" && (
-              <section className="space-y-4 rounded-2xl border border-slate-800 bg-[#111827]/75 p-6">
-                <h2 className="text-lg font-semibold text-slate-100">
-                  Threat Analytics · <span className="text-cyan-400">Latest Frame Telemetry</span>
-                </h2>
-                <div className="grid gap-4 text-xs text-slate-300 md:grid-cols-2">
-                  <div className="space-y-1.5 rounded-xl border border-slate-800 bg-[#0B0F17] p-4">
-                    <p className="font-semibold uppercase tracking-widest text-cyan-400">
-                      Estimated Count
-                    </p>
-                    <p>
-                      {metrics.crowdCount !== null
-                        ? `${metrics.crowdCount} people`
-                        : "No frame analyzed yet."}
-                    </p>
-                  </div>
-                  <div className="space-y-1.5 rounded-xl border border-slate-800 bg-[#0B0F17] p-4">
-                    <p className="font-semibold uppercase tracking-widest text-cyan-400">
-                      Peak Zone Density
-                    </p>
-                    <p>
-                      {metrics.peakDensity !== null
-                        ? `${metrics.peakDensity} (${metrics.densityUnit})`
-                        : "Awaiting analysis."}
-                    </p>
-                  </div>
-                </div>
-              </section>
-            )}
-
-            {tab === "status" && (
-              <section className="space-y-4 rounded-2xl border border-slate-800 bg-[#111827]/75 p-6">
-                <h2 className="text-lg font-semibold text-slate-100">
-                  System Status · <span className="text-cyan-400">Service Health</span>
-                </h2>
-                <div className="space-y-2 text-xs text-slate-300">
-                  <p>
-                    <strong>Engine Status:</strong> {metrics.engineStatus}
-                  </p>
-                  <p>
-                    <strong>Last Latency:</strong>{" "}
-                    {metrics.latencyMs !== null && metrics.latencyLabel
-                      ? `${metrics.latencyLabel}: ${metrics.latencyMs} ms`
-                      : "No completed requests yet."}
-                  </p>
-                  <p>
-                    <strong>Operator Session:</strong> Signed in as {user.name || "Operator"} ({user.email})
-                  </p>
-                </div>
-              </section>
+              <IncidentsAndProtocols
+                incidents={incidents}
+                incidentNotice={incidentNotice}
+                sopItems={sopItems}
+                sopAuditLog={sopAuditLog}
+                currentBackendRiskLevel={backendRiskLevel}
+                onLogManualIncident={handleLogManualIncident}
+                onToggleSopItem={handleToggleSopItem}
+              />
             )}
           </main>
         </div>
@@ -663,21 +741,21 @@ function KpiCard({
   label: string;
   value: string;
   sub: string;
-  tone?: "neutral" | "teal" | "yellow" | "red";
+  tone?: "neutral" | "online" | "amber" | "critical";
 }) {
   const valueColor =
-    tone === "teal"
-      ? "text-teal-400"
-      : tone === "yellow"
-        ? "text-yellow-400"
-        : tone === "red"
-          ? "text-red-400"
-          : "text-slate-100";
+    tone === "online"
+      ? "text-[var(--gv-online)]"
+      : tone === "amber"
+        ? "text-[var(--gv-amber-bright)]"
+        : tone === "critical"
+          ? "text-[var(--gv-critical)]"
+          : "text-neutral-100";
   return (
-    <div className="rounded-2xl border border-slate-800 bg-[#111827] p-4">
-      <p className="text-[11px] uppercase tracking-widest text-slate-400">{label}</p>
+    <div className="rounded-2xl border border-[var(--gv-border)] bg-[var(--gv-surface)] p-4">
+      <p className="text-[11px] uppercase tracking-widest text-neutral-400">{label}</p>
       <p className={`mt-1 text-2xl font-bold ${valueColor}`}>{value}</p>
-      <p className="mt-1 text-xs text-slate-500">{sub}</p>
+      <p className="mt-1 text-xs text-neutral-500">{sub}</p>
     </div>
   );
 }

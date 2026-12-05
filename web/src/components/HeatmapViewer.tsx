@@ -42,7 +42,7 @@ export function HeatmapViewer({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-lg border border-slate-800 bg-[#0B0F17] p-1 text-xs">
+        <div className="inline-flex rounded-lg border border-[var(--gv-border)] bg-[var(--gv-background-secondary)] p-1 text-xs">
           {(
             [
               { id: "original", label: "Original" },
@@ -56,8 +56,8 @@ export function HeatmapViewer({
               onClick={() => setViewMode(item.id)}
               className={`rounded-md px-3 py-1.5 font-medium transition ${
                 viewMode === item.id
-                  ? "bg-cyan-500/20 text-cyan-300"
-                  : "text-slate-400 hover:text-slate-200"
+                  ? "bg-[var(--gv-amber-glow)] text-[var(--gv-amber-bright)]"
+                  : "text-neutral-400 hover:text-neutral-200"
               }`}
             >
               {item.label}
@@ -66,7 +66,7 @@ export function HeatmapViewer({
         </div>
 
         {viewMode === "overlay" && heatmapSrc && (
-          <label className="flex items-center gap-2.5 text-xs text-slate-300">
+          <label className="flex items-center gap-2.5 text-xs text-neutral-300">
             <span>Heatmap Opacity</span>
             <input
               type="range"
@@ -74,24 +74,24 @@ export function HeatmapViewer({
               max={100}
               value={opacity}
               onChange={(e) => setOpacity(Number(e.target.value))}
-              className="h-1.5 w-28 accent-cyan-400"
+              className="h-1.5 w-28 accent-[#d99b66]"
             />
-            <span className="w-9 text-right font-mono text-cyan-300">{opacity}%</span>
+            <span className="w-9 text-right font-mono text-[var(--gv-amber-bright)]">{opacity}%</span>
           </label>
         )}
       </div>
 
       {!originalSrc && !heatmapSrc ? (
-        <div className="flex min-h-[280px] items-center justify-center rounded-xl border border-dashed border-slate-800 bg-[#0B0F17]/70 p-6 text-center text-sm text-slate-400">
+        <div className="flex min-h-[280px] items-center justify-center rounded-xl border border-dashed border-[var(--gv-border)] bg-[var(--gv-background-secondary)] p-6 text-center text-sm text-neutral-400">
           {emptyLabel}
         </div>
       ) : viewMode === "side_by_side" ? (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <div className="space-y-1.5">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+            <p className="text-[11px] font-medium uppercase tracking-wider text-neutral-400">
               Source Frame
             </p>
-            <div className="relative overflow-hidden rounded-xl border border-slate-800 bg-[#0B0F17]">
+            <div className="relative overflow-hidden rounded-xl border border-[var(--gv-border)] bg-[var(--gv-background-secondary)]">
               {originalSrc ? (
                 <>
                   <img
@@ -103,7 +103,7 @@ export function HeatmapViewer({
                   <ROIOverlay roi={roi} onChange={onRoiChange} enabled={roiInteractive} />
                 </>
               ) : (
-                <div className="flex min-h-[220px] items-center justify-center text-xs text-slate-500">
+                <div className="flex min-h-[220px] items-center justify-center text-xs text-neutral-500">
                   No source frame
                 </div>
               )}
@@ -111,10 +111,10 @@ export function HeatmapViewer({
           </div>
 
           <div className="space-y-1.5">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-cyan-400">
+            <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--gv-amber)]">
               Density Heatmap
             </p>
-            <div className="relative overflow-hidden rounded-xl border border-slate-800 bg-[#0B0F17]">
+            <div className="relative overflow-hidden rounded-xl border border-[var(--gv-border)] bg-[var(--gv-background-secondary)]">
               {heatmapSrc ? (
                 <>
                   <img
@@ -125,7 +125,7 @@ export function HeatmapViewer({
                   <ROIOverlay roi={roi} onChange={onRoiChange} enabled={false} />
                 </>
               ) : (
-                <div className="flex min-h-[220px] items-center justify-center text-xs text-slate-500">
+                <div className="flex min-h-[220px] items-center justify-center text-xs text-neutral-500">
                   Awaiting analysis heatmap
                 </div>
               )}
@@ -133,7 +133,7 @@ export function HeatmapViewer({
           </div>
         </div>
       ) : (
-        <div className="relative overflow-hidden rounded-xl border border-slate-800 bg-[#0B0F17]">
+        <div className="relative overflow-hidden rounded-xl border border-[var(--gv-border)] bg-[var(--gv-background-secondary)]">
           {originalSrc && (
             <img
               src={originalSrc}

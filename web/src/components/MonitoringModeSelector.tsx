@@ -1,6 +1,6 @@
 "use client";
 
-import { MonitoringMode } from "@/lib/incidents";
+import type { MonitoringMode } from "@/lib/incidents";
 
 interface MonitoringModeSelectorProps {
   mode: MonitoringMode;
@@ -37,12 +37,14 @@ export function MonitoringModeSelector({
             onClick={() => onChange(item.id)}
             className={`flex flex-col items-start rounded-xl border px-4 py-3 text-left transition ${
               active
-                ? "border-cyan-500/70 bg-cyan-500/10 text-slate-100 shadow-[0_0_20px_-8px_rgba(6,182,212,0.5)]"
-                : "border-slate-800 bg-[#111827]/90 text-slate-300 hover:border-slate-700 hover:bg-slate-900"
+                ? "border-[var(--gv-amber)]/70 bg-[var(--gv-amber-glow)] text-neutral-100 shadow-[0_0_20px_-10px_rgba(217,155,102,0.45)]"
+                : "border-[var(--gv-border)] bg-[var(--gv-background-secondary)] text-neutral-300 hover:border-[var(--gv-amber)]/40 hover:bg-[var(--gv-surface-elevated)]"
             } disabled:cursor-not-allowed disabled:opacity-60`}
           >
-            <span className="text-sm font-semibold">{item.label}</span>
-            <span className="text-xs text-slate-400">{item.subtitle}</span>
+            <span className={`text-sm font-semibold ${active ? "text-[var(--gv-amber-bright)]" : ""}`}>
+              {item.label}
+            </span>
+            <span className="text-xs text-neutral-400">{item.subtitle}</span>
           </button>
         );
       })}

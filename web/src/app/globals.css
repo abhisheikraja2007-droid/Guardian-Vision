@@ -1,6 +1,32 @@
 @import "tailwindcss";
 
+:root {
+  --gv-background: #070707;
+  --gv-background-secondary: #0a0a0a;
+  --gv-surface: #111111;
+  --gv-surface-elevated: #161616;
+
+  --gv-amber: #d99b66;
+  --gv-amber-bright: #e0a46e;
+  --gv-amber-glow: #1a120b;
+
+  --gv-border: rgba(255, 255, 255, 0.08);
+
+  --gv-critical: #ef4444;
+  --gv-online: #10b981;
+}
+
 body {
-  background-color: #050505;
-  color: #ffffff;
+  background-color: var(--gv-background);
+  color: #f5f5f5;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--gv-amber);
+  outline-offset: 2px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(217, 155, 102, 0.35) var(--gv-background-secondary);
 }

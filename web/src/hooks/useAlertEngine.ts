@@ -9,7 +9,15 @@ import {
   ThresholdConfig,
   validateThresholds,
 } from "@/lib/alertLogic";
-import { AlertLevel, MonitoringMode } from "@/lib/incidents";
+import type { AlertLevel, MonitoringMode } from "@/lib/incidents";
+
+const STORAGE_KEY = "gv_operator_alert_settings_v1";
+
+interface PersistedSettings {
+  elevatedThreshold: number | null;
+  criticalThreshold: number | null;
+  isMuted: boolean;
+}
 
 export function useAlertEngine(crowdCount: number | null, mode: MonitoringMode) {
   const [config, setConfig] = useState<ThresholdConfig>({
@@ -22,6 +30,39 @@ export function useAlertEngine(crowdCount: number | null, mode: MonitoringMode) 
   const [alertTriggerCount, setAlertTriggerCount] = useState(0);
 
   const prevLevelRef = useRef<AlertLevel>("Unavailable");
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as Partial<PersistedSettings>;
+      const nextConfig: ThresholdConfig = {
+        elevatedThreshold:
+          typeof parsed.elevatedThreshold === "number" ? parsed.elevatedThreshold : null,
+        criticalThreshold:
+          typeof parsed.criticalThreshold === "number" ? parsed.criticalThreshold : null,
+      };
+      if (validateThresholds(nextConfig).valid) {
+        setConfig(nextConfig);
+      }
+      if (typeof parsed.isMuted === "boolean") {
+        setIsMuted(parsed.isMuted);
+      }
+    } catch {
+    }
+  }, []);
+
+  const persistSettings = useCallback((nextConfig: ThresholdConfig, nextMuted: boolean) => {
+    try {
+      const payload: PersistedSettings = {
+        elevatedThreshold: nextConfig.elevatedThreshold,
+        criticalThreshold: nextConfig.criticalThreshold,
+        isMuted: nextMuted,
+      };
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+    }
+  }, []);
 
   const validation = useMemo(() => validateThresholds(config), [config]);
   const evaluation = useMemo(() => evaluateAlertLevel(crowdCount, config), [crowdCount, config]);
@@ -53,15 +94,27 @@ export function useAlertEngine(crowdCount: number | null, mode: MonitoringMode) 
     prevLevelRef.current = nextLevel;
   }, [crowdCount, evaluation.activeThreshold, evaluation.level, hasUserInteracted, isMuted, mode]);
 
-  const updateThresholds = useCallback((next: ThresholdConfig) => {
-    setHasUserInteracted(true);
-    setConfig(next);
-  }, []);
+  const updateThresholds = useCallback(
+    (next: ThresholdConfig) => {
+      setHasUserInteracted(true);
+      setConfig(next);
+      if (validateThresholds(next).valid) {
+        persistSettings(next, isMuted);
+      }
+    },
+    [isMuted, persistSettings],
+  );
 
   const toggleMute = useCallback(() => {
     setHasUserInteracted(true);
-    setIsMuted((prev) => !prev);
-  }, []);
+    setIsMuted((prev) => {
+      const nextMuted = !prev;
+      if (validateThresholds(config).valid) {
+        persistSettings(config, nextMuted);
+      }
+      return nextMuted;
+    });
+  }, [config, persistSettings]);
 
   const dismissBanner = useCallback(() => {
     setActiveAlert(null);
