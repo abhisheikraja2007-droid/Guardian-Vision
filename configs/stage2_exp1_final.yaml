@@ -1,0 +1,65 @@
+experiment_id: stage2_exp1
+status: LOCKED_FINAL
+
+provenance:
+  stage1_checkpoint: runs/stage1_spatial/checkpoints/best_model.pt
+  stage1_sha256: 49da927d6a09579501d9c7e934fae279a2e247cc039a59abd19b15fba458a3d9
+  stage2_final_checkpoint: runs/stage2_exp1/checkpoints/best_model.pt
+  stage2_final_sha256: 2521d5ab2ee8f25cc8640385430f74988025cfbc1bc7456895b101a7bacd86df
+  dataset_manifest: data/manifests/dataset_manifest.json
+  dataset_manifest_sha256: 0a22d27355707c06a453b90718d31b7ec9427e05fd23a87561b65db5605e7856
+  pytorch_version: 2.11.0+cu128
+  cuda_version: "12.8"
+  gpu_model: NVIDIA GeForce RTX 5050 Laptop GPU
+  driver_version: "621.40"
+
+model:
+  backbone: convnext_tiny
+  fpn_dim: 128
+  max_displacement: 3
+  freeze_spatial_completely: true
+  flow_coordinate_convention: stride4_cells_src_to_dst_align_corners_true
+
+data:
+  dataset: crohd_ht21
+  source_fps: 25
+  train_scenes:
+    - HT21-02
+    - HT21-03
+  val_scenes:
+    - HT21-01
+    - HT21-04
+  resolution: [576, 1024]
+  num_workers: 4
+  pin_memory: true
+  frame_strides: [1, 2, 3, 6]
+  random_train_stride: true
+  val_strides: [1, 3]
+  use_cache: true
+  cache_dir: data/cache/crohd_576x1024
+
+training:
+  seed: 42
+  epochs: 18
+  batch_size: 6
+  grad_accum_steps: 1
+  amp_dtype: bfloat16
+  corr_lr: 0.0002
+  weight_decay: 0.0001
+  grad_clip_norm: 1.0
+
+loss:
+  photo_weight: 1.0
+  feature_cosine_weight: 0.5
+  continuity_weight: 0.5
+  fold_weight: 1.0
+  smoothness_weight: 0.1
+  fold_tau: 0.1
+  fb_thresh: 1.5
+
+final_metrics_epoch18:
+  train_loss: 0.09353
+  val_loss: 0.05580
+  flow_fwd_mag_mean: 0.5862
+  flow_bwd_mag_mean: 0.5856
+  det_j_mean: 0.9988

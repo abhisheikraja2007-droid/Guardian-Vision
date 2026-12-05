@@ -1,0 +1,33 @@
+status: SMOKE_GATE
+
+model:
+  stage1_checkpoint: runs/stage1_spatial/checkpoints/best_model.pt
+  freeze_backbone_initially: true
+  unfreeze_fpn_epoch: 6
+
+data:
+  dataset: crohd
+  source_fps: 25
+  train_scenes: [HT21-02, HT21-03]
+  val_scenes: [HT21-01, HT21-04]
+  resolution: [576, 1024]
+  frame_strides: [1, 2, 3, 6]
+  num_workers: 2
+  pin_memory: true
+
+training:
+  epochs: 1
+  max_iters: 10
+  batch_size: 1
+  grad_accum_steps: 2
+  amp_dtype: bfloat16
+  corr_lr: 0.0002
+  fpn_unfreeze_lr: 0.00002
+  weight_decay: 0.0001
+  grad_clip_norm: 1.0
+
+loss:
+  continuity_weight: 1.0
+  feature_cosine_weight: 0.5
+  fold_weight: 1.0
+  smoothness_weight: 0.1
