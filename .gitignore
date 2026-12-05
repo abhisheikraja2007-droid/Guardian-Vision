@@ -27,3 +27,6 @@ __pycache__/
 _legacy_archive/
 runs/
 *.npz
+web/node_modules/
+web/.next/
+web/out/

@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: crowdflux-net-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r deploy/requirements-render.txt
+    startCommand: uvicorn deploy.api:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: MODEL_PATH
+        value: runs/tensorrt/stage1_convnext.onnx
+      - key: MODEL_URL
+        sync: false
+      - key: MODEL_DATA_URL
+        sync: false
