@@ -1,8 +1,17 @@
 "use client";
 
-import { ChangeEvent, useEffect, useRef, useState } from "react";
+import { ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
+import { HeaderClockAndStatus } from "@/components/HeaderClockAndStatus";
+import { HeatmapViewer } from "@/components/HeatmapViewer";
+import { LiveAlertBanner } from "@/components/LiveAlertBanner";
+import { LiveCameraAnalyzer } from "@/components/LiveCameraAnalyzer";
 import LoginView from "@/components/LoginView";
+import { MonitoringModeSelector } from "@/components/MonitoringModeSelector";
+import { ThresholdConfiguration } from "@/components/ThresholdConfiguration";
+import { VideoAnalyzer } from "@/components/VideoAnalyzer";
+import { useAlertEngine } from "@/hooks/useAlertEngine";
 import type { AuthenticatedOperator } from "@/lib/auth";
+import { IncidentRecord, MonitoringMode, NormalizedROI } from "@/lib/incidents";
 import {
   BackendPredictResponse,
   INITIAL_OPERATIONAL_METRICS,
@@ -10,27 +19,46 @@ import {
   OperationalMetrics,
 } from "@/lib/metricsAdapter";
 
-type NavTab = "monitor" | "protocol" | "analytics" | "status";
+type NavTab = "monitor" | "incidents" | "protocol" | "analytics" | "status";
+
+const NAV_ITEMS: Array<{ id: NavTab; label: string; alert?: boolean }> = [
+  { id: "monitor", label: "Live Monitor" },
+  { id: "incidents", label: "Incident Ledger" },
+  { id: "protocol", label: "Response Protocol", alert: true },
+  { id: "analytics", label: "Threat Analytics" },
+  { id: "status", label: "System Status" },
+];
 
 export default function GuardianVisionApp() {
   const [user, setUser] = useState<AuthenticatedOperator | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
 
   const [tab, setTab] = useState<NavTab>("monitor");
+  const [mode, setMode] = useState<MonitoringMode>("single_frame");
   const [metrics, setMetrics] = useState<OperationalMetrics>(INITIAL_OPERATIONAL_METRICS);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [heatmapB64, setHeatmapB64] = useState<string | null>(null);
+  const [roi, setRoi] = useState<NormalizedROI | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const [incidents, setIncidents] = useState<IncidentRecord[]>([]);
+  const [incidentNotice, setIncidentNotice] = useState<string | null>(null);
+
   const requestIdRef = useRef(0);
+  const singleFrameObjectUrlRef = useRef<string | null>(null);
+
+  const alertEngine = useAlertEngine(metrics.crowdCount, mode);
 
   useEffect(() => {
     let active = true;
     fetch("/api/auth/session")
       .then(async (res) => {
         if (!res.ok) return null;
-        const data = (await res.json()) as { authenticated?: boolean; user?: AuthenticatedOperator | null };
+        const data = (await res.json()) as {
+          authenticated?: boolean;
+          user?: AuthenticatedOperator | null;
+        };
         return data.authenticated && data.user ? data.user : null;
       })
       .then((u) => {
@@ -53,6 +81,7 @@ export default function GuardianVisionApp() {
   useEffect(() => {
     if (!user) return;
     let active = true;
+
     fetch("/api/health")
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { status?: string; model_loaded?: boolean } | null) => {
@@ -68,196 +97,253 @@ export default function GuardianVisionApp() {
       })
       .catch(() => {
         if (active) {
-          setMetrics((prev) => (prev.analyzedAt === null ? { ...prev, engineStatus: "Unavailable" } : prev));
+          setMetrics((prev) =>
+            prev.analyzedAt === null ? { ...prev, engineStatus: "Unavailable" } : prev,
+          );
         }
       });
+
+    fetch("/api/incidents")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { incidents?: IncidentRecord[]; storageNotice?: string } | null) => {
+        if (!active || !d) return;
+        if (Array.isArray(d.incidents)) {
+          setIncidents(d.incidents);
+        }
+        if (d.storageNotice) {
+          setIncidentNotice(d.storageNotice);
+        }
+      })
+      .catch(() => {});
+
     return () => {
       active = false;
     };
   }, [user]);
 
+  useEffect(() => {
+    return () => {
+      if (singleFrameObjectUrlRef.current) {
+        URL.revokeObjectURL(singleFrameObjectUrlRef.current);
+        singleFrameObjectUrlRef.current = null;
+      }
+    };
+  }, []);
+
+  const clearAnalysisState = useCallback(() => {
+    requestIdRef.current += 1;
+    if (singleFrameObjectUrlRef.current) {
+      URL.revokeObjectURL(singleFrameObjectUrlRef.current);
+      singleFrameObjectUrlRef.current = null;
+    }
+    setPreviewUrl(null);
+    setHeatmapB64(null);
+    setError(null);
+    setLoading(false);
+    setMetrics((prev) => ({
+      ...INITIAL_OPERATIONAL_METRICS,
+      engineStatus: prev.engineStatus === "Unavailable" ? "Unavailable" : "Standby",
+    }));
+  }, []);
+
   async function handleSignOut() {
     try {
       await fetch("/api/auth/logout", { method: "POST" });
     } finally {
-      requestIdRef.current += 1;
-      setUser(null);
-      setPreviewUrl(null);
-      setHeatmapB64(null);
-      setError(null);
-      setMetrics(INITIAL_OPERATIONAL_METRICS);
+      clearAnalysisState();
+      setRoi(null);
+      setMode("single_frame");
+      setIncidents([]);
       setTab("monitor");
+      setUser(null);
     }
   }
 
-  async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+  const handleModeChange = (nextMode: MonitoringMode) => {
+    if (nextMode === mode) return;
+    clearAnalysisState();
+    setMode(nextMode);
+  };
+
+  const runInferenceBlob = useCallback(
+    async (fileOrBlob: Blob, nextPreviewUrl: string, externalReqId?: number) => {
+      const reqId = externalReqId ?? ++requestIdRef.current;
+      if (externalReqId !== undefined) {
+        requestIdRef.current = externalReqId;
+      }
+      setPreviewUrl(nextPreviewUrl);
+      setError(null);
+      setLoading(true);
+      setMetrics((prev) => ({
+        ...prev,
+        safetyStatus: "Analyzing",
+        engineStatus: prev.engineStatus === "Online" ? "Online" : "Warming Up",
+      }));
+
+      const t0 = performance.now();
+      try {
+        const form = new FormData();
+        form.append("image", fileOrBlob, "frame.jpg");
+        const res = await fetch("/api/predict", {
+          method: "POST",
+          body: form,
+        });
+        const elapsed = performance.now() - t0;
+        if (reqId !== requestIdRef.current) return;
+
+        if (!res.ok) {
+          throw new Error("Inference service returned an error.");
+        }
+        const data = (await res.json()) as BackendPredictResponse;
+        if (reqId !== requestIdRef.current) return;
+
+        setMetrics(mapPredictToOperationalMetrics(data, elapsed));
+        setHeatmapB64(data.heatmap_png_base64 || null);
+      } catch {
+        if (reqId !== requestIdRef.current) return;
+        setHeatmapB64(null);
+        setError("Analysis could not be completed. Verify the inference service is reachable.");
+        setMetrics({
+          crowdCount: null,
+          peakDensity: null,
+          densityUnit: null,
+          safetyStatus: "Assessment unavailable",
+          engineStatus: "Unavailable",
+          latencyMs: null,
+          latencyLabel: null,
+          analyzedAt: null,
+        });
+      } finally {
+        if (reqId === requestIdRef.current) {
+          setLoading(false);
+        }
+      }
+    },
+    [],
+  );
+
+  async function handleSingleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-
-    const reqId = ++requestIdRef.current;
-    setPreviewUrl(URL.createObjectURL(file));
-    setHeatmapB64(null);
-    setError(null);
-    setLoading(true);
-    setMetrics({
-      crowdCount: null,
-      peakDensity: null,
-      densityUnit: null,
-      safetyStatus: "Analyzing",
-      engineStatus: "Warming Up",
-      latencyMs: null,
-      latencyLabel: null,
-      analyzedAt: null,
-    });
-
-    const t0 = performance.now();
-    try {
-      const form = new FormData();
-      form.append("image", file);
-      const res = await fetch("/api/predict", {
-        method: "POST",
-        body: form,
-      });
-      const elapsed = performance.now() - t0;
-      if (reqId !== requestIdRef.current) return;
-
-      if (!res.ok) {
-        throw new Error("Inference service returned an error.");
-      }
-      const data = (await res.json()) as BackendPredictResponse;
-      if (reqId !== requestIdRef.current) return;
-
-      setMetrics(mapPredictToOperationalMetrics(data, elapsed));
-      setHeatmapB64(data.heatmap_png_base64 || null);
-    } catch {
-      if (reqId !== requestIdRef.current) return;
-      setHeatmapB64(null);
-      setError("Analysis could not be completed. Verify the inference service is reachable.");
-      setMetrics({
-        crowdCount: null,
-        peakDensity: null,
-        densityUnit: null,
-        safetyStatus: "Assessment unavailable",
-        engineStatus: "Unavailable",
-        latencyMs: null,
-        latencyLabel: null,
-        analyzedAt: null,
-      });
-    } finally {
-      if (reqId === requestIdRef.current) {
-        setLoading(false);
-      }
+    if (singleFrameObjectUrlRef.current) {
+      URL.revokeObjectURL(singleFrameObjectUrlRef.current);
     }
+    const nextUrl = URL.createObjectURL(file);
+    singleFrameObjectUrlRef.current = nextUrl;
+    setHeatmapB64(null);
+    await runInferenceBlob(file, nextUrl);
   }
 
-  const navItems: { id: NavTab; label: string; alert?: boolean }[] = [
-    { id: "monitor", label: "Live Monitor" },
-    { id: "protocol", label: "Response Protocol", alert: true },
-    { id: "analytics", label: "Threat Analytics" },
-    { id: "status", label: "System Status" },
-  ];
+  const handleLogIncident = async (notes: string) => {
+    const activeAlert = alertEngine.activeAlert;
+    if (!activeAlert) return;
 
-  const headerPillDot =
-    metrics.engineStatus === "Online"
-      ? "bg-emerald-400"
-      : metrics.engineStatus === "Warming Up"
-      ? "bg-amber-400"
-      : metrics.engineStatus === "Unavailable"
-      ? "bg-red-400"
-      : "bg-gray-400";
+    const res = await fetch("/api/incidents", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mode: activeAlert.mode,
+        count: activeAlert.count,
+        threshold: activeAlert.threshold,
+        level: activeAlert.level,
+        notes,
+        roi,
+      }),
+    });
+    const data = (await res.json()) as {
+      incident?: IncidentRecord;
+      storageNotice?: string;
+      error?: string;
+    };
+    if (!res.ok || !data.incident) {
+      throw new Error(data.error || "Unable to persist incident.");
+    }
+    setIncidents((prev) => [data.incident!, ...prev]);
+    if (data.storageNotice) {
+      setIncidentNotice(data.storageNotice);
+    }
+  };
+
+  const activeSectionTitle =
+    NAV_ITEMS.find((item) => item.id === tab)?.label ?? "Live Monitor";
 
   return (
-    <div className="min-h-screen bg-[#050505] text-white flex flex-col">
-      <header className="flex justify-between items-center py-4 px-6 lg:px-12 border-b border-white/5 bg-[#050505]">
-        <div className="flex items-center gap-3">
-          <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-[#e99b63] to-[#b46a3d] flex items-center justify-center shadow-[0_0_15px_rgba(233,155,99,0.3)]">
-            <span className="text-black font-black text-sm">GV</span>
+    <div className="flex min-h-screen flex-col bg-[#0B0F17] text-slate-100">
+      {!user ? (
+        <header className="flex items-center justify-between border-b border-slate-800/80 bg-[#0B0F17] px-6 py-4 lg:px-10">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-400 to-teal-500 shadow-[0_0_16px_rgba(6,182,212,0.35)]">
+              <span className="text-sm font-black text-slate-950">GV</span>
+            </div>
+            <span className="text-lg font-semibold uppercase tracking-widest text-slate-100">
+              Guardian <span className="text-cyan-400">Vision</span>
+            </span>
           </div>
-          <span className="text-xl md:text-2xl font-semibold tracking-widest uppercase">
-            GUARDIAN<span className="text-[#e99b63]">VISION</span>
+          <span className="rounded-full border border-slate-800 bg-[#111827] px-3.5 py-1.5 text-xs font-medium uppercase tracking-wider text-slate-400">
+            Auth Required
           </span>
-        </div>
-
-        {user && (
-          <nav className="hidden md:flex items-center gap-8" aria-label="Primary navigation">
-            {navItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setTab(item.id)}
-                className={`text-xs tracking-widest uppercase transition-colors cursor-pointer ${
-                  tab === item.id ? "text-[#e99b63] font-semibold" : "text-gray-400 hover:text-[#e99b63]"
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
-        )}
-
-        <div className="flex items-center gap-2 border border-white/10 bg-white/5 backdrop-blur-sm px-4 py-2 rounded-full">
-          <span className={`h-2 w-2 rounded-full ${headerPillDot}`} />
-          <span className="text-xs tracking-widest text-gray-300 font-medium uppercase">
-            {user ? metrics.engineStatus : "Auth Required"}
-          </span>
-        </div>
-      </header>
+        </header>
+      ) : (
+        <HeaderClockAndStatus
+          sectionTitle={activeSectionTitle}
+          engineStatus={metrics.engineStatus}
+          activeAlertLevel={alertEngine.evaluation.level}
+          alertTriggerCount={alertEngine.alertTriggerCount}
+          operator={user}
+          onLogout={() => void handleSignOut()}
+        />
+      )}
 
       {!authChecked ? (
-        <main className="flex flex-1 items-center justify-center p-8 text-xs tracking-widest text-gray-400 uppercase">
+        <main className="flex flex-1 items-center justify-center p-8 text-xs uppercase tracking-widest text-slate-400">
           Verifying operator session...
         </main>
       ) : !user ? (
         <LoginView onSuccess={(authed) => setUser(authed)} />
       ) : (
-        <div className="flex flex-1">
-          <aside className="hidden lg:flex w-64 bg-[#0a0a0a] border-r border-white/5 flex-col justify-between p-5">
+        <div className="flex flex-1 flex-col lg:flex-row">
+          <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-slate-800/80 bg-[#080C13] p-5 lg:flex">
             <div className="space-y-6">
-              <div className="pb-5 border-b border-white/5">
-                <span className="text-lg font-bold tracking-tight text-white uppercase italic">
-                  Guardian<span className="text-[#e99b63]">Vision</span>
-                </span>
-                <p className="text-[10px] font-bold text-[#e99b63] uppercase tracking-[0.2em] mt-1">
-                  Crowd Safety Operations
-                </p>
-              </div>
-
-              <div className="pb-5 border-b border-white/5">
-                <div className="flex items-center gap-2 mb-1">
-                  <div className="h-2 w-2 rounded-full bg-[#e99b63] shadow-[0_0_8px_#e99b63]" />
-                  <span className="text-xs font-semibold text-gray-200">{user.name || "Operator"}</span>
+              <div className="border-b border-slate-800/80 pb-5">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-400 to-teal-500 text-xs font-black text-slate-950">
+                    GV
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold uppercase tracking-wider text-slate-100">
+                      Guardian <span className="text-cyan-400">Vision</span>
+                    </p>
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-teal-400">
+                      Crowd Safety
+                    </p>
+                  </div>
                 </div>
-                {user.role && (
-                  <p className="text-xs font-bold text-gray-500 ml-4 uppercase tracking-widest">
-                    {user.role}
-                  </p>
-                )}
               </div>
 
-              <nav className="flex flex-col gap-2" aria-label="Sidebar navigation">
-                <p className="text-[10px] font-bold text-gray-600 uppercase tracking-widest px-3 mb-1">
+              <nav className="flex flex-col gap-1.5" aria-label="Sidebar navigation">
+                <p className="mb-1 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-500">
                   Navigation
                 </p>
-                {navItems.map((item) => {
+                {NAV_ITEMS.map((item) => {
                   const isActive = tab === item.id;
                   return (
                     <button
                       key={item.id}
                       type="button"
                       onClick={() => setTab(item.id)}
-                      className={`flex items-center justify-between px-4 py-3 rounded-xl text-left text-sm font-medium transition-all cursor-pointer ${
+                      className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-sm font-medium transition ${
                         isActive
                           ? item.alert
-                            ? "bg-gradient-to-r from-red-500/15 to-transparent border-l-2 border-red-500 text-red-400"
-                            : "bg-gradient-to-r from-[#e99b63]/15 to-transparent border-l-2 border-[#e99b63] text-[#e99b63]"
-                          : item.alert
-                          ? "text-red-400/70 hover:text-red-400 hover:bg-red-500/5"
-                          : "text-gray-400 hover:text-white hover:bg-white/5"
+                            ? "border-l-2 border-red-400 bg-red-500/10 text-red-300"
+                            : "border-l-2 border-cyan-400 bg-cyan-500/10 text-cyan-300"
+                          : "text-slate-400 hover:bg-slate-900 hover:text-slate-100"
                       }`}
                     >
                       <span>{item.label}</span>
-                      {item.alert && !isActive && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
+                      {item.id === "incidents" && incidents.length > 0 && (
+                        <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] text-slate-300">
+                          {incidents.length}
+                        </span>
                       )}
                     </button>
                   );
@@ -265,24 +351,38 @@ export default function GuardianVisionApp() {
               </nav>
             </div>
 
-            <div className="pt-4 border-t border-white/5">
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all cursor-pointer"
-              >
-                <span>Sign Out</span>
-                <span className="text-xs text-gray-500">Exit</span>
-              </button>
+            <div className="border-t border-slate-800/80 pt-4 text-xs text-slate-500">
+              <p className="font-medium text-slate-300">{user.name}</p>
+              {user.role && <p className="uppercase tracking-wider">{user.role}</p>}
             </div>
           </aside>
 
-          <main className="flex-1 p-6 lg:p-10 space-y-8 max-w-6xl">
+          <nav
+            className="flex gap-1.5 overflow-x-auto border-b border-slate-800 bg-[#080C13] px-4 py-2.5 lg:hidden"
+            aria-label="Mobile navigation"
+          >
+            {NAV_ITEMS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id)}
+                className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium ${
+                  tab === item.id
+                    ? "bg-cyan-500/20 text-cyan-300"
+                    : "bg-slate-900 text-slate-400"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+
+          <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 p-5 lg:p-8">
             <section className="grid grid-cols-2 gap-4 md:grid-cols-4" aria-label="Operational KPIs">
               <KpiCard
                 label="Estimated Crowd Count"
                 value={metrics.crowdCount !== null ? `${metrics.crowdCount}` : "—"}
-                sub={metrics.crowdCount !== null ? "people" : "Awaiting camera frame"}
+                sub={metrics.crowdCount !== null ? "people" : "Awaiting frame"}
               />
               <KpiCard
                 label="Peak Zone Density"
@@ -295,12 +395,12 @@ export default function GuardianVisionApp() {
                 sub={metrics.analyzedAt ? "From latest frame" : "No active assessment"}
                 tone={
                   metrics.safetyStatus === "Normal"
-                    ? "green"
+                    ? "teal"
                     : metrics.safetyStatus === "Elevated"
-                    ? "amber"
-                    : metrics.safetyStatus === "Critical"
-                    ? "red"
-                    : "neutral"
+                      ? "yellow"
+                      : metrics.safetyStatus === "Critical"
+                        ? "red"
+                        : "neutral"
                 }
               />
               <KpiCard
@@ -313,84 +413,176 @@ export default function GuardianVisionApp() {
                 }
                 tone={
                   metrics.engineStatus === "Online"
-                    ? "green"
+                    ? "teal"
                     : metrics.engineStatus === "Warming Up"
-                    ? "amber"
-                    : metrics.engineStatus === "Unavailable"
-                    ? "red"
-                    : "neutral"
+                      ? "yellow"
+                      : metrics.engineStatus === "Unavailable"
+                        ? "red"
+                        : "neutral"
                 }
               />
             </section>
 
+            <LiveAlertBanner
+              alert={alertEngine.activeAlert}
+              roi={roi}
+              onDismiss={alertEngine.dismissBanner}
+              onLogIncident={handleLogIncident}
+            />
+
             {tab === "monitor" && (
-              <section className="rounded-2xl border border-white/10 bg-[#0a0a0a] p-6 space-y-6">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <h1 className="text-xl font-semibold tracking-wide">
-                      Live Monitor · <span className="text-[#e99b63]">Crowd Density Analysis</span>
-                    </h1>
-                    <p className="text-xs text-gray-400 mt-1">
-                      Upload a camera frame to analyze crowd density and flow risk.
-                    </p>
+              <div className="space-y-6">
+                <section className="space-y-4 rounded-2xl border border-slate-800 bg-[#111827]/75 p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-base font-semibold text-slate-100">
+                        Monitoring Input Workspace
+                      </h2>
+                      <p className="text-xs text-slate-400">
+                        Switch between still-frame inspection, MP4 stream sampling, or live workstation camera.
+                      </p>
+                    </div>
                   </div>
-                  <label className="cursor-pointer rounded-xl bg-gradient-to-r from-[#e99b63] to-[#b46a3d] px-5 py-2.5 text-xs font-bold uppercase tracking-widest text-black hover:opacity-90 transition">
-                    {loading ? "Analyzing..." : "Upload Camera Frame"}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleFileChange}
-                      className="hidden"
-                      disabled={loading}
+
+                  <MonitoringModeSelector mode={mode} onChange={handleModeChange} />
+
+                  {mode === "single_frame" && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-[#0B0F17] p-4">
+                      <div>
+                        <p className="text-sm font-medium text-slate-200">Single Frame Upload</p>
+                        <p className="text-xs text-slate-400">
+                          Supports standard image formats accepted by the inference service.
+                        </p>
+                      </div>
+                      <label
+                        className={`rounded-lg bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 transition ${
+                          loading ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:bg-cyan-400"
+                        }`}
+                      >
+                        {loading ? "Analyzing Frame..." : "Upload Image Frame"}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleSingleFileChange}
+                          disabled={loading}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+                  )}
+
+                  {mode === "video_upload" && (
+                    <VideoAnalyzer
+                      active={mode === "video_upload" && tab === "monitor"}
+                      onInferFrame={(blob, nextPreview, reqId) =>
+                        runInferenceBlob(blob, nextPreview, reqId)
+                      }
+                      onResetTelemetry={clearAnalysisState}
                     />
-                  </label>
+                  )}
+
+                  {mode === "live_camera" && (
+                    <LiveCameraAnalyzer
+                      active={mode === "live_camera" && tab === "monitor"}
+                      onInferFrame={(blob, nextPreview, reqId) =>
+                        runInferenceBlob(blob, nextPreview, reqId)
+                      }
+                      onResetTelemetry={clearAnalysisState}
+                    />
+                  )}
+
+                  {error && (
+                    <div
+                      role="alert"
+                      className="rounded-xl border border-red-500/40 bg-red-950/40 p-3 text-xs text-red-300"
+                    >
+                      {error}
+                    </div>
+                  )}
+                </section>
+
+                <section className="rounded-2xl border border-slate-800 bg-[#111827]/75 p-5">
+                  <HeatmapViewer
+                    originalSrc={previewUrl}
+                    heatmapBase64={heatmapB64}
+                    roi={roi}
+                    onRoiChange={setRoi}
+                    roiInteractive
+                  />
+                </section>
+
+                <ThresholdConfiguration
+                  config={alertEngine.config}
+                  validation={alertEngine.validation}
+                  evaluation={alertEngine.evaluation}
+                  isMuted={alertEngine.isMuted}
+                  onChange={alertEngine.updateThresholds}
+                  onToggleMute={alertEngine.toggleMute}
+                />
+              </div>
+            )}
+
+            {tab === "incidents" && (
+              <section className="space-y-4 rounded-2xl border border-slate-800 bg-[#111827]/75 p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-lg font-semibold text-slate-100">Incident Ledger</h2>
+                    {incidentNotice && (
+                      <p className="text-xs text-slate-400">{incidentNotice}</p>
+                    )}
+                  </div>
+                  <span className="rounded-full border border-slate-700 bg-slate-900 px-3 py-1 font-mono text-xs text-slate-300">
+                    {incidents.length} logged
+                  </span>
                 </div>
 
-                {error && (
-                  <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">
-                    {error}
-                  </div>
-                )}
-
-                {previewUrl || heatmapB64 ? (
-                  <div className="grid gap-6 md:grid-cols-2">
-                    {previewUrl && (
-                      <div className="space-y-2">
-                        <p className="text-xs uppercase tracking-widest text-gray-400">Camera Feed</p>
-                        <img
-                          src={previewUrl}
-                          alt="Uploaded camera frame"
-                          className="w-full rounded-xl border border-white/10 object-contain"
-                        />
-                      </div>
-                    )}
-                    {heatmapB64 && (
-                      <div className="space-y-2">
-                        <p className="text-xs uppercase tracking-widest text-[#e99b63]">
-                          Density Overlay · {metrics.crowdCount ?? "—"} people
-                        </p>
-                        <img
-                          src={`data:image/png;base64,${heatmapB64}`}
-                          alt="Crowd density heatmap overlay"
-                          className="w-full rounded-xl border border-[#e99b63]/40 object-contain"
-                        />
-                      </div>
-                    )}
+                {incidents.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-slate-800 bg-[#0B0F17] p-8 text-center text-xs text-slate-400">
+                    No incidents logged yet. Trigger an Elevated or Critical alert in Live Monitor and click Log Incident.
                   </div>
                 ) : (
-                  <div className="rounded-xl border border-dashed border-white/10 bg-[#050505] p-10 text-center text-xs text-gray-500">
-                    No active feed. Upload a CCTV frame above to begin analysis.
+                  <div className="space-y-3">
+                    {incidents.map((item) => (
+                      <article
+                        key={item.id}
+                        className="rounded-xl border border-slate-800 bg-[#0B0F17] p-4 text-xs"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`rounded px-2 py-0.5 font-semibold uppercase ${
+                                item.level === "Critical"
+                                  ? "bg-red-500/20 text-red-300"
+                                  : "bg-yellow-500/20 text-yellow-300"
+                              }`}
+                            >
+                              {item.level}
+                            </span>
+                            <span className="font-mono text-slate-300">
+                              Count {item.count} / Threshold {item.threshold}
+                            </span>
+                          </div>
+                          <span className="font-mono text-slate-500">
+                            {new Date(item.createdAt).toLocaleString()}
+                          </span>
+                        </div>
+                        {item.notes && <p className="mt-2 text-slate-200">{item.notes}</p>}
+                        <p className="mt-2 text-slate-500">
+                          Operator: {item.operatorName} ({item.operatorEmail}) · Mode: {item.mode}
+                        </p>
+                      </article>
+                    ))}
                   </div>
                 )}
               </section>
             )}
 
             {tab === "protocol" && (
-              <section className="rounded-2xl border border-red-500/20 bg-[#0a0a0a] p-6 space-y-4">
-                <h2 className="text-xl font-semibold tracking-wide text-red-400">
+              <section className="space-y-4 rounded-2xl border border-red-500/25 bg-[#111827]/75 p-6">
+                <h2 className="text-lg font-semibold text-red-300">
                   Response Protocol · Crowd Safety Guidance
                 </h2>
-                <div className="space-y-3 text-xs text-gray-300 leading-relaxed">
+                <div className="space-y-3 text-xs leading-relaxed text-slate-300">
                   <p>
                     <strong>1. Elevated Occupancy:</strong> Monitor bottleneck entryways and open secondary egress routes when crowd count rises rapidly across consecutive frames.
                   </p>
@@ -398,24 +590,32 @@ export default function GuardianVisionApp() {
                     <strong>2. High Density Zones:</strong> Dispatch stewards to high-concentration regions highlighted in the density overlay to prevent compression buildup.
                   </p>
                   <p>
-                    <strong>3. Assessment Availability:</strong> Automated risk tiering requires calibrated zone thresholds; when unavailable, operators should review the density overlay directly.
+                    <strong>3. Assessment Availability:</strong> Automated risk tiering requires calibrated zone thresholds; when unavailable, operators should configure alert thresholds or inspect the density overlay directly.
                   </p>
                 </div>
               </section>
             )}
 
             {tab === "analytics" && (
-              <section className="rounded-2xl border border-white/10 bg-[#0a0a0a] p-6 space-y-4">
-                <h2 className="text-xl font-semibold tracking-wide">
-                  Threat Analytics · <span className="text-[#e99b63]">Latest Frame Telemetry</span>
+              <section className="space-y-4 rounded-2xl border border-slate-800 bg-[#111827]/75 p-6">
+                <h2 className="text-lg font-semibold text-slate-100">
+                  Threat Analytics · <span className="text-cyan-400">Latest Frame Telemetry</span>
                 </h2>
-                <div className="grid gap-4 md:grid-cols-2 text-xs text-gray-300">
-                  <div className="rounded-xl border border-white/10 bg-[#050505] p-4 space-y-2">
-                    <p className="text-[#e99b63] font-semibold uppercase tracking-widest">Estimated Count</p>
-                    <p>{metrics.crowdCount !== null ? `${metrics.crowdCount} people` : "No frame analyzed yet."}</p>
+                <div className="grid gap-4 text-xs text-slate-300 md:grid-cols-2">
+                  <div className="space-y-1.5 rounded-xl border border-slate-800 bg-[#0B0F17] p-4">
+                    <p className="font-semibold uppercase tracking-widest text-cyan-400">
+                      Estimated Count
+                    </p>
+                    <p>
+                      {metrics.crowdCount !== null
+                        ? `${metrics.crowdCount} people`
+                        : "No frame analyzed yet."}
+                    </p>
                   </div>
-                  <div className="rounded-xl border border-white/10 bg-[#050505] p-4 space-y-2">
-                    <p className="text-[#e99b63] font-semibold uppercase tracking-widest">Peak Zone Density</p>
+                  <div className="space-y-1.5 rounded-xl border border-slate-800 bg-[#0B0F17] p-4">
+                    <p className="font-semibold uppercase tracking-widest text-cyan-400">
+                      Peak Zone Density
+                    </p>
                     <p>
                       {metrics.peakDensity !== null
                         ? `${metrics.peakDensity} (${metrics.densityUnit})`
@@ -427,11 +627,11 @@ export default function GuardianVisionApp() {
             )}
 
             {tab === "status" && (
-              <section className="rounded-2xl border border-white/10 bg-[#0a0a0a] p-6 space-y-4">
-                <h2 className="text-xl font-semibold tracking-wide">
-                  System Status · <span className="text-[#e99b63]">Service Health</span>
+              <section className="space-y-4 rounded-2xl border border-slate-800 bg-[#111827]/75 p-6">
+                <h2 className="text-lg font-semibold text-slate-100">
+                  System Status · <span className="text-cyan-400">Service Health</span>
                 </h2>
-                <div className="space-y-2 text-xs text-gray-300">
+                <div className="space-y-2 text-xs text-slate-300">
                   <p>
                     <strong>Engine Status:</strong> {metrics.engineStatus}
                   </p>
@@ -463,21 +663,21 @@ function KpiCard({
   label: string;
   value: string;
   sub: string;
-  tone?: "neutral" | "green" | "amber" | "red";
+  tone?: "neutral" | "teal" | "yellow" | "red";
 }) {
   const valueColor =
-    tone === "green"
-      ? "text-emerald-400"
-      : tone === "amber"
-      ? "text-amber-400"
-      : tone === "red"
-      ? "text-red-400"
-      : "text-white";
+    tone === "teal"
+      ? "text-teal-400"
+      : tone === "yellow"
+        ? "text-yellow-400"
+        : tone === "red"
+          ? "text-red-400"
+          : "text-slate-100";
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#0a0a0a] p-4">
-      <p className="text-[11px] uppercase tracking-widest text-gray-400">{label}</p>
+    <div className="rounded-2xl border border-slate-800 bg-[#111827] p-4">
+      <p className="text-[11px] uppercase tracking-widest text-slate-400">{label}</p>
       <p className={`mt-1 text-2xl font-bold ${valueColor}`}>{value}</p>
-      <p className="mt-1 text-xs text-gray-500">{sub}</p>
+      <p className="mt-1 text-xs text-slate-500">{sub}</p>
     </div>
   );
 }
