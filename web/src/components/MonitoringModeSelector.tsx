@@ -37,11 +37,11 @@ export function MonitoringModeSelector({
             onClick={() => onChange(item.id)}
             className={`flex flex-col items-start rounded-xl border px-4 py-3 text-left transition ${
               active
-                ? "border-[var(--gv-amber)]/70 bg-[var(--gv-amber-glow)] text-neutral-100 shadow-[0_0_20px_-10px_rgba(217,155,102,0.45)]"
-                : "border-[var(--gv-border)] bg-[var(--gv-background-secondary)] text-neutral-300 hover:border-[var(--gv-amber)]/40 hover:bg-[var(--gv-surface-elevated)]"
+                ? "border-(--gv-amber)/70 bg-(--gv-amber-glow) text-neutral-100 shadow-[0_0_20px_-10px_rgba(217,155,102,0.45)]"
+                : "border-(--gv-border) bg-(--gv-background-secondary) text-neutral-300 hover:border-(--gv-amber)/40 hover:bg-(--gv-surface-elevated)"
             } disabled:cursor-not-allowed disabled:opacity-60`}
           >
-            <span className={`text-sm font-semibold ${active ? "text-[var(--gv-amber-bright)]" : ""}`}>
+            <span className={`text-sm font-semibold ${active ? "text-(--gv-amber-bright)" : ""}`}>
               {item.label}
             </span>
             <span className="text-xs text-neutral-400">{item.subtitle}</span>

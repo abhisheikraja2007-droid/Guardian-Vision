@@ -120,8 +120,8 @@ export function IncidentsAndProtocols({
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-      <section className="flex flex-col space-y-4 rounded-2xl border border-[var(--gv-border)] bg-[var(--gv-surface)] p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--gv-border)] pb-4">
+      <section className="flex flex-col space-y-4 rounded-2xl border border-(--gv-border) bg-(--gv-surface) p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--gv-border) pb-4">
           <div>
             <h2 className="text-base font-semibold text-neutral-100">Incident Ledger</h2>
             <p className="text-xs text-neutral-400">
@@ -133,7 +133,7 @@ export function IncidentsAndProtocols({
             <button
               type="button"
               onClick={() => setManualModalOpen(true)}
-              className="rounded-lg bg-[var(--gv-amber)] px-3 py-1.5 text-xs font-semibold text-[#1a120b] transition hover:bg-[var(--gv-amber-bright)]"
+              className="rounded-lg bg-(--gv-amber) px-3 py-1.5 text-xs font-semibold text-[#1a120b] transition hover:bg-(--gv-amber-bright)"
             >
               Log Manual Incident
             </button>
@@ -141,7 +141,7 @@ export function IncidentsAndProtocols({
               type="button"
               disabled={incidents.length === 0}
               onClick={handleExportCsv}
-              className="rounded-lg border border-[var(--gv-border)] bg-[var(--gv-surface-elevated)] px-3 py-1.5 text-xs font-medium text-neutral-200 transition hover:border-[var(--gv-amber)]/60 disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-lg border border-(--gv-border) bg-(--gv-surface-elevated) px-3 py-1.5 text-xs font-medium text-neutral-200 transition hover:border-(--gv-amber)/60 disabled:cursor-not-allowed disabled:opacity-40"
             >
               Export CSV
             </button>
@@ -149,13 +149,13 @@ export function IncidentsAndProtocols({
         </div>
 
         {incidents.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[var(--gv-border)] bg-[var(--gv-background-secondary)] p-8 text-center text-xs text-neutral-500">
+          <div className="rounded-xl border border-dashed border-(--gv-border) bg-(--gv-background-secondary) p-8 text-center text-xs text-neutral-500">
             No incidents recorded yet. Use Log Manual Incident or trigger an alert in Live Monitor.
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-[var(--gv-border)]">
+          <div className="overflow-x-auto rounded-xl border border-(--gv-border)">
             <table className="w-full border-collapse text-left text-xs">
-              <thead className="bg-[var(--gv-background-secondary)] text-[11px] uppercase tracking-wider text-neutral-400">
+              <thead className="bg-(--gv-background-secondary) text-[11px] uppercase tracking-wider text-neutral-400">
                 <tr>
                   <th className="px-3 py-2.5">Timestamp</th>
                   <th className="px-3 py-2.5">Risk</th>
@@ -164,7 +164,7 @@ export function IncidentsAndProtocols({
                   <th className="px-3 py-2.5">Operator</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5 bg-[var(--gv-surface)]">
+              <tbody className="divide-y divide-white/5 bg-(--gv-surface)">
                 {incidents.map((item) => {
                   const selected = selectedIncident?.id === item.id;
                   return (
@@ -173,8 +173,8 @@ export function IncidentsAndProtocols({
                       onClick={() => setSelectedIncident(selected ? null : item)}
                       className={`cursor-pointer transition ${
                         selected
-                          ? "bg-[var(--gv-amber-glow)]"
-                          : "hover:bg-[var(--gv-surface-elevated)]"
+                          ? "bg-(--gv-amber-glow)"
+                          : "hover:bg-(--gv-surface-elevated)"
                       }`}
                     >
                       <td className="whitespace-nowrap px-3 py-2.5 font-mono text-neutral-300">
@@ -184,8 +184,8 @@ export function IncidentsAndProtocols({
                         <span
                           className={`rounded px-2 py-0.5 font-semibold uppercase ${
                             item.level === "Critical"
-                              ? "bg-[var(--gv-critical)]/20 text-red-300"
-                              : "bg-[var(--gv-amber)]/20 text-[var(--gv-amber-bright)]"
+                              ? "bg-(--gv-critical)/20 text-red-300"
+                              : "bg-(--gv-amber)/20 text-(--gv-amber-bright)"
                           }`}
                         >
                           {item.level}
@@ -203,9 +203,9 @@ export function IncidentsAndProtocols({
         )}
 
         {selectedIncident && (
-          <div className="space-y-2 rounded-xl border border-[var(--gv-amber)]/40 bg-[var(--gv-background-secondary)] p-4 text-xs">
+          <div className="space-y-2 rounded-xl border border-(--gv-amber)/40 bg-(--gv-background-secondary) p-4 text-xs">
             <div className="flex items-center justify-between">
-              <span className="font-semibold uppercase tracking-wider text-[var(--gv-amber)]">
+              <span className="font-semibold uppercase tracking-wider text-(--gv-amber)">
                 Incident Detail · {selectedIncident.id.slice(0, 8)}
               </span>
               <button
@@ -238,8 +238,8 @@ export function IncidentsAndProtocols({
         )}
       </section>
 
-      <section className="flex flex-col space-y-4 rounded-2xl border border-[var(--gv-border)] bg-[var(--gv-surface)] p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--gv-border)] pb-4">
+      <section className="flex flex-col space-y-4 rounded-2xl border border-(--gv-border) bg-(--gv-surface) p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-(--gv-border) pb-4">
           <div>
             <h2 className="text-base font-semibold text-neutral-100">Response Protocol Checklist</h2>
             <p className="text-xs text-neutral-400">
@@ -249,10 +249,10 @@ export function IncidentsAndProtocols({
           <span
             className={`rounded-full border px-2.5 py-1 text-[11px] font-medium ${
               normalizedRisk === "Critical"
-                ? "border-[var(--gv-critical)]/60 bg-[var(--gv-critical)]/15 text-red-300"
+                ? "border-(--gv-critical)/60 bg-(--gv-critical)/15 text-red-300"
                 : normalizedRisk === "Elevated"
-                  ? "border-[var(--gv-amber)]/60 bg-[var(--gv-amber-glow)] text-[var(--gv-amber-bright)]"
-                  : "border-[var(--gv-border)] bg-[var(--gv-background-secondary)] text-neutral-400"
+                  ? "border-(--gv-amber)/60 bg-(--gv-amber-glow) text-(--gv-amber-bright)"
+                  : "border-(--gv-border) bg-(--gv-background-secondary) text-neutral-400"
             }`}
           >
             {normalizedRisk ? `Active Risk: ${normalizedRisk}` : "Awaiting valid risk assessment"}
@@ -260,7 +260,7 @@ export function IncidentsAndProtocols({
         </div>
 
         {sopError && (
-          <p className="rounded-lg border border-[var(--gv-critical)]/40 bg-[var(--gv-critical)]/10 px-3 py-2 text-xs text-red-300" role="alert">
+          <p className="rounded-lg border border-(--gv-critical)/40 bg-(--gv-critical)/10 px-3 py-2 text-xs text-red-300" role="alert">
             {sopError}
           </p>
         )}
@@ -290,7 +290,7 @@ export function IncidentsAndProtocols({
         </div>
 
         {sopAuditLog.length > 0 && (
-          <div className="rounded-xl border border-[var(--gv-border)] bg-[var(--gv-background-secondary)] p-3 text-[11px]">
+          <div className="rounded-xl border border-(--gv-border) bg-(--gv-background-secondary) p-3 text-[11px]">
             <p className="mb-1.5 font-semibold uppercase tracking-wider text-neutral-400">
               Recent Protocol Audit Events
             </p>
@@ -315,7 +315,7 @@ export function IncidentsAndProtocols({
         >
           <form
             onSubmit={handleManualSubmit}
-            className="w-full max-w-md space-y-4 rounded-2xl border border-[var(--gv-border)] bg-[var(--gv-surface)] p-5 shadow-2xl"
+            className="w-full max-w-md space-y-4 rounded-2xl border border-(--gv-border) bg-(--gv-surface) p-5 shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold text-neutral-100">Log Manual Incident</h3>
@@ -334,7 +334,7 @@ export function IncidentsAndProtocols({
                 <select
                   value={manualLevel}
                   onChange={(e) => setManualLevel(e.target.value as "Elevated" | "Critical")}
-                  className="w-full rounded-lg border border-[var(--gv-border)] bg-[var(--gv-background-secondary)] px-3 py-2 text-neutral-100"
+                  className="w-full rounded-lg border border-(--gv-border) bg-(--gv-background-secondary) px-3 py-2 text-neutral-100"
                 >
                   <option value="Elevated">Elevated</option>
                   <option value="Critical">Critical</option>
@@ -346,7 +346,7 @@ export function IncidentsAndProtocols({
                 <select
                   value={manualMode}
                   onChange={(e) => setManualMode(e.target.value as MonitoringMode)}
-                  className="w-full rounded-lg border border-[var(--gv-border)] bg-[var(--gv-background-secondary)] px-3 py-2 text-neutral-100"
+                  className="w-full rounded-lg border border-(--gv-border) bg-(--gv-background-secondary) px-3 py-2 text-neutral-100"
                 >
                   <option value="single_frame">Single Frame</option>
                   <option value="video_upload">Video Upload</option>
@@ -363,7 +363,7 @@ export function IncidentsAndProtocols({
                   required
                   value={manualCount}
                   onChange={(e) => setManualCount(e.target.value)}
-                  className="w-full rounded-lg border border-[var(--gv-border)] bg-[var(--gv-background-secondary)] px-3 py-2 text-neutral-100"
+                  className="w-full rounded-lg border border-(--gv-border) bg-(--gv-background-secondary) px-3 py-2 text-neutral-100"
                 />
               </label>
 
@@ -376,7 +376,7 @@ export function IncidentsAndProtocols({
                   placeholder="Optional"
                   value={manualThreshold}
                   onChange={(e) => setManualThreshold(e.target.value)}
-                  className="w-full rounded-lg border border-[var(--gv-border)] bg-[var(--gv-background-secondary)] px-3 py-2 text-neutral-100"
+                  className="w-full rounded-lg border border-(--gv-border) bg-(--gv-background-secondary) px-3 py-2 text-neutral-100"
                 />
               </label>
             </div>
@@ -388,12 +388,12 @@ export function IncidentsAndProtocols({
                 value={manualNotes}
                 onChange={(e) => setManualNotes(e.target.value)}
                 placeholder="Describe sector conditions and dispatch action..."
-                className="w-full rounded-lg border border-[var(--gv-border)] bg-[var(--gv-background-secondary)] px-3 py-2 text-sm text-neutral-100"
+                className="w-full rounded-lg border border-(--gv-border) bg-(--gv-background-secondary) px-3 py-2 text-sm text-neutral-100"
               />
             </label>
 
             {manualError && (
-              <p className="text-xs text-[var(--gv-critical)]" role="alert">
+              <p className="text-xs text-(--gv-critical)" role="alert">
                 {manualError}
               </p>
             )}
@@ -402,14 +402,14 @@ export function IncidentsAndProtocols({
               <button
                 type="button"
                 onClick={() => setManualModalOpen(false)}
-                className="rounded-lg border border-[var(--gv-border)] bg-[var(--gv-surface-elevated)] px-3.5 py-2 text-xs text-neutral-300"
+                className="rounded-lg border border-(--gv-border) bg-(--gv-surface-elevated) px-3.5 py-2 text-xs text-neutral-300"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={manualSaving}
-                className="rounded-lg bg-[var(--gv-amber)] px-4 py-2 text-xs font-semibold text-[#1a120b] hover:bg-[var(--gv-amber-bright)] disabled:opacity-60"
+                className="rounded-lg bg-(--gv-amber) px-4 py-2 text-xs font-semibold text-[#1a120b] hover:bg-(--gv-amber-bright) disabled:opacity-60"
               >
                 {manualSaving ? "Saving..." : "Save Incident"}
               </button>
@@ -442,15 +442,15 @@ function ProtocolTierGroup({
 }) {
   const borderClass = highlighted
     ? tierTone === "red"
-      ? "border-[var(--gv-critical)]/60 bg-[var(--gv-critical)]/5"
-      : "border-[var(--gv-amber)]/60 bg-[var(--gv-amber-glow)]/50"
-    : "border-[var(--gv-border)] bg-[var(--gv-background-secondary)]";
+      ? "border-(--gv-critical)/60 bg-(--gv-critical)/5"
+      : "border-(--gv-amber)/60 bg-(--gv-amber-glow)/50"
+    : "border-(--gv-border) bg-(--gv-background-secondary)";
 
   return (
     <div className={`space-y-2.5 rounded-xl border p-3.5 ${borderClass}`}>
       <h3
         className={`text-xs font-semibold uppercase tracking-wider ${
-          tierTone === "red" ? "text-red-300" : "text-[var(--gv-amber)]"
+          tierTone === "red" ? "text-red-300" : "text-(--gv-amber)"
         }`}
       >
         {title}
@@ -459,7 +459,7 @@ function ProtocolTierGroup({
         {items.map((item) => (
           <div
             key={item.id}
-            className="space-y-1.5 rounded-lg border border-[var(--gv-border)] bg-[var(--gv-surface)] p-2.5 text-xs"
+            className="space-y-1.5 rounded-lg border border-(--gv-border) bg-(--gv-surface) p-2.5 text-xs"
           >
             <label className="flex cursor-pointer items-start gap-2.5">
               <input
@@ -480,7 +480,7 @@ function ProtocolTierGroup({
                 value={notes[item.id] ?? item.note ?? ""}
                 onChange={(e) => onNoteChange(item.id, e.target.value)}
                 placeholder="Optional completion note..."
-                className="min-w-[160px] flex-1 rounded border border-[var(--gv-border)] bg-[var(--gv-background-secondary)] px-2 py-1 text-[11px] text-neutral-200 placeholder:text-neutral-600"
+                className="min-w-40 flex-1 rounded border border-(--gv-border) bg-(--gv-background-secondary) px-2 py-1 text-[11px] text-neutral-200 placeholder:text-neutral-600"
               />
               {item.updatedAt && item.operatorName && (
                 <span className="font-mono text-[10px] text-neutral-400">

@@ -426,18 +426,18 @@ export default function GuardianVisionApp() {
     WORKSPACE_ITEMS.find((item) => item.id === tab)?.label ?? "Live Monitor";
 
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--gv-background)] text-neutral-100">
+    <div className="flex min-h-screen flex-col bg-(--gv-background) text-neutral-100">
       {!user ? (
-        <header className="flex items-center justify-between border-b border-[var(--gv-border)] bg-[var(--gv-background)] px-6 py-4 lg:px-10">
+        <header className="flex items-center justify-between border-b border-(--gv-border) bg-(--gv-background) px-6 py-4 lg:px-10">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-[var(--gv-amber-bright)] to-[#b46a3d] shadow-[0_0_16px_rgba(217,155,102,0.3)]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-linear-to-br from-(--gv-amber-bright) to-[#b46a3d] shadow-[0_0_16px_rgba(217,155,102,0.3)]">
               <span className="text-sm font-black text-[#1a120b]">GV</span>
             </div>
             <span className="text-lg font-semibold uppercase tracking-widest text-neutral-100">
-              Guardian <span className="text-[var(--gv-amber)]">Vision</span>
+              Guardian <span className="text-(--gv-amber)">Vision</span>
             </span>
           </div>
-          <span className="rounded-full border border-[var(--gv-border)] bg-[var(--gv-surface)] px-3.5 py-1.5 text-xs font-medium uppercase tracking-wider text-neutral-400">
+          <span className="rounded-full border border-(--gv-border) bg-(--gv-surface) px-3.5 py-1.5 text-xs font-medium uppercase tracking-wider text-neutral-400">
             Auth Required
           </span>
         </header>
@@ -469,18 +469,18 @@ export default function GuardianVisionApp() {
         />
       ) : (
         <div className="flex flex-1 flex-col lg:flex-row">
-          <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-[var(--gv-border)] bg-[var(--gv-background-secondary)] p-5 lg:flex">
+          <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-(--gv-border) bg-(--gv-background-secondary) p-5 lg:flex">
             <div className="space-y-6">
-              <div className="border-b border-[var(--gv-border)] pb-5">
+              <div className="border-b border-(--gv-border) pb-5">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[var(--gv-amber-bright)] to-[#b46a3d] text-xs font-black text-[#1a120b]">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-(--gv-amber-bright) to-[#b46a3d] text-xs font-black text-[#1a120b]">
                     GV
                   </div>
                   <div>
                     <p className="text-sm font-bold uppercase tracking-wider text-neutral-100">
-                      Guardian <span className="text-[var(--gv-amber)]">Vision</span>
+                      Guardian <span className="text-(--gv-amber)">Vision</span>
                     </p>
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--gv-amber)]">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-(--gv-amber)">
                       Crowd Safety
                     </p>
                   </div>
@@ -500,8 +500,8 @@ export default function GuardianVisionApp() {
                       onClick={() => setTab(item.id)}
                       className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-sm font-medium transition ${
                         isActive
-                          ? "border-l-2 border-[var(--gv-amber)] bg-[var(--gv-amber-glow)] text-[var(--gv-amber-bright)]"
-                          : "text-neutral-400 hover:bg-[var(--gv-surface)] hover:text-neutral-100"
+                          ? "border-l-2 border-(--gv-amber) bg-(--gv-amber-glow) text-(--gv-amber-bright)"
+                          : "text-neutral-400 hover:bg-(--gv-surface) hover:text-neutral-100"
                       }`}
                     >
                       <span>{item.label}</span>
@@ -516,7 +516,7 @@ export default function GuardianVisionApp() {
               </nav>
             </div>
 
-            <div className="space-y-3 border-t border-[var(--gv-border)] pt-4 text-xs text-neutral-400">
+            <div className="space-y-3 border-t border-(--gv-border) pt-4 text-xs text-neutral-400">
               <div>
                 <p className="font-medium text-neutral-200">{user.name}</p>
                 {user.role && <p className="text-[11px] uppercase tracking-wider">{user.role}</p>}
@@ -524,7 +524,7 @@ export default function GuardianVisionApp() {
               <button
                 type="button"
                 onClick={() => void handleSignOut()}
-                className="w-full rounded-lg border border-[var(--gv-border)] bg-[var(--gv-surface)] px-3 py-2 text-left text-xs font-medium text-neutral-300 transition hover:border-[var(--gv-amber)]/60 hover:text-[var(--gv-amber)]"
+                className="w-full rounded-lg border border-(--gv-border) bg-(--gv-surface) px-3 py-2 text-left text-xs font-medium text-neutral-300 transition hover:border-(--gv-amber)/60 hover:text-(--gv-amber)"
               >
                 Sign Out
               </button>
@@ -532,7 +532,7 @@ export default function GuardianVisionApp() {
           </aside>
 
           <nav
-            className="flex gap-1.5 overflow-x-auto border-b border-[var(--gv-border)] bg-[var(--gv-background-secondary)] px-4 py-2.5 lg:hidden"
+            className="flex gap-1.5 overflow-x-auto border-b border-(--gv-border) bg-(--gv-background-secondary) px-4 py-2.5 lg:hidden"
             aria-label="Mobile navigation"
           >
             {WORKSPACE_ITEMS.map((item) => (
@@ -542,8 +542,8 @@ export default function GuardianVisionApp() {
                 onClick={() => setTab(item.id)}
                 className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium ${
                   tab === item.id
-                    ? "bg-[var(--gv-amber-glow)] text-[var(--gv-amber-bright)] border border-[var(--gv-amber)]/40"
-                    : "bg-[var(--gv-surface)] text-neutral-400"
+                    ? "bg-(--gv-amber-glow) text-(--gv-amber-bright) border border-(--gv-amber)/40"
+                    : "bg-(--gv-surface) text-neutral-400"
                 }`}
               >
                 {item.label}
@@ -606,7 +606,7 @@ export default function GuardianVisionApp() {
 
             {tab === "monitor" && (
               <div className="space-y-6">
-                <section className="space-y-4 rounded-2xl border border-[var(--gv-border)] bg-[var(--gv-surface)] p-5">
+                <section className="space-y-4 rounded-2xl border border-(--gv-border) bg-(--gv-surface) p-5">
                   <div>
                     <h2 className="text-base font-semibold text-neutral-100">
                       Monitoring Input Workspace
@@ -619,7 +619,7 @@ export default function GuardianVisionApp() {
                   <MonitoringModeSelector mode={mode} onChange={handleModeChange} />
 
                   {mode === "single_frame" && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--gv-border)] bg-[var(--gv-background-secondary)] p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-(--gv-border) bg-(--gv-background-secondary) p-4">
                       <div>
                         <p className="text-sm font-medium text-neutral-200">Single Frame Upload</p>
                         <p className="text-xs text-neutral-400">
@@ -627,10 +627,10 @@ export default function GuardianVisionApp() {
                         </p>
                       </div>
                       <label
-                        className={`rounded-lg bg-[var(--gv-amber)] px-4 py-2 text-xs font-semibold text-[#1a120b] transition ${
+                        className={`rounded-lg bg-(--gv-amber) px-4 py-2 text-xs font-semibold text-[#1a120b] transition ${
                           loading
                             ? "cursor-not-allowed opacity-60"
-                            : "cursor-pointer hover:bg-[var(--gv-amber-bright)]"
+                            : "cursor-pointer hover:bg-(--gv-amber-bright)"
                         }`}
                       >
                         {loading ? "Analyzing Frame..." : "Upload Image Frame"}
@@ -672,14 +672,14 @@ export default function GuardianVisionApp() {
                   {error && (
                     <div
                       role="alert"
-                      className="rounded-xl border border-[var(--gv-critical)]/40 bg-[var(--gv-critical)]/10 p-3 text-xs text-red-300"
+                      className="rounded-xl border border-(--gv-critical)/40 bg-(--gv-critical)/10 p-3 text-xs text-red-300"
                     >
                       {error}
                     </div>
                   )}
                 </section>
 
-                <section className="rounded-2xl border border-[var(--gv-border)] bg-[var(--gv-surface)] p-5">
+                <section className="rounded-2xl border border-(--gv-border) bg-(--gv-surface) p-5">
                   <HeatmapViewer
                     originalSrc={previewUrl}
                     heatmapBase64={heatmapB64}
@@ -745,14 +745,14 @@ function KpiCard({
 }) {
   const valueColor =
     tone === "online"
-      ? "text-[var(--gv-online)]"
+      ? "text-(--gv-online)"
       : tone === "amber"
-        ? "text-[var(--gv-amber-bright)]"
+        ? "text-(--gv-amber-bright)"
         : tone === "critical"
-          ? "text-[var(--gv-critical)]"
+          ? "text-(--gv-critical)"
           : "text-neutral-100";
   return (
-    <div className="rounded-2xl border border-[var(--gv-border)] bg-[var(--gv-surface)] p-4">
+    <div className="rounded-2xl border border-(--gv-border) bg-(--gv-surface) p-4">
       <p className="text-[11px] uppercase tracking-widest text-neutral-400">{label}</p>
       <p className={`mt-1 text-2xl font-bold ${valueColor}`}>{value}</p>
       <p className="mt-1 text-xs text-neutral-500">{sub}</p>

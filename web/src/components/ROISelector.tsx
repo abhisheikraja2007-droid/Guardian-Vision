@@ -92,7 +92,7 @@ export function ROIOverlay({ roi, onChange, enabled }: ROIOverlayProps) {
             width: `${(roi.xMax - roi.xMin) * 100}%`,
             height: `${(roi.yMax - roi.yMin) * 100}%`,
           }}
-          className="absolute cursor-move border-2 border-[var(--gv-amber)] bg-[var(--gv-amber)]/15 shadow-[0_0_0_1px_rgba(7,7,7,0.85)]"
+          className="absolute cursor-move border-2 border-(--gv-amber) bg-(--gv-amber)/15 shadow-[0_0_0_1px_rgba(7,7,7,0.85)]"
         >
           {(["nw", "ne", "sw", "se"] as const).map((corner) => {
             const posClass =
@@ -111,7 +111,7 @@ export function ROIOverlay({ roi, onChange, enabled }: ROIOverlayProps) {
                   containerRef.current?.setPointerCapture(e.pointerId);
                   setDrag({ type: "resize", corner, initial: roi });
                 }}
-                className={`absolute h-3 w-3 rounded-sm border border-[#070707] bg-[var(--gv-amber-bright)] ${posClass}`}
+                className={`absolute h-3 w-3 rounded-sm border border-[#070707] bg-(--gv-amber-bright) ${posClass}`}
               />
             );
           })}
@@ -138,7 +138,7 @@ export function ROISummaryBar({
 }: ROISummaryBarProps) {
   if (!roi) {
     return (
-      <div className="flex items-center justify-between rounded-lg border border-[var(--gv-border)] bg-[var(--gv-background-secondary)] px-3.5 py-2.5 text-xs text-neutral-400">
+      <div className="flex items-center justify-between rounded-lg border border-(--gv-border) bg-(--gv-background-secondary) px-3.5 py-2.5 text-xs text-neutral-400">
         <span>Drag across the frame to define a Region of Interest (ROI).</span>
       </div>
     );
@@ -147,9 +147,9 @@ export function ROISummaryBar({
   const pixel = roiToPixelRect(roi, naturalWidth || 1024, naturalHeight || 576);
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--gv-amber)]/40 bg-[var(--gv-background-secondary)] px-3.5 py-2.5 text-xs">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-(--gv-amber)/40 bg-(--gv-background-secondary) px-3.5 py-2.5 text-xs">
       <div className="flex flex-wrap items-center gap-3 text-neutral-300">
-        <span className="font-semibold text-[var(--gv-amber-bright)]">ROI Selected</span>
+        <span className="font-semibold text-(--gv-amber-bright)">ROI Selected</span>
         <span className="font-mono text-neutral-400">
           {pixel.width}×{pixel.height}px ({pixel.areaPct}% frame)
         </span>
@@ -162,7 +162,7 @@ export function ROISummaryBar({
       <button
         type="button"
         onClick={onClear}
-        className="rounded border border-[var(--gv-border)] bg-[var(--gv-surface)] px-2.5 py-1 text-xs font-medium text-neutral-300 transition hover:border-[var(--gv-critical)]/60 hover:text-red-300"
+        className="rounded border border-(--gv-border) bg-(--gv-surface) px-2.5 py-1 text-xs font-medium text-neutral-300 transition hover:border-(--gv-critical)/60 hover:text-red-300"
       >
         Clear ROI
       </button>

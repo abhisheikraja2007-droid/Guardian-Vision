@@ -59,25 +59,25 @@ export function HeaderClockAndStatus({
 
   const engineDotClass =
     engineStatus === "Online"
-      ? "bg-[var(--gv-online)]"
+      ? "bg-(--gv-online)"
       : engineStatus === "Standby"
-        ? "bg-[var(--gv-amber)]"
+        ? "bg-(--gv-amber)"
         : engineStatus === "Warming Up"
-          ? "bg-[var(--gv-amber-bright)] animate-pulse"
-          : "bg-[var(--gv-critical)]";
+          ? "bg-(--gv-amber-bright) animate-pulse"
+          : "bg-(--gv-critical)";
 
   const alertBadgeClass =
     activeAlertLevel === "Critical"
-      ? "border-[var(--gv-critical)]/50 bg-[var(--gv-critical)]/15 text-red-300"
+      ? "border-(--gv-critical)/50 bg-(--gv-critical)/15 text-red-300"
       : activeAlertLevel === "Elevated"
-        ? "border-[var(--gv-amber)]/60 bg-[var(--gv-amber-glow)] text-[var(--gv-amber-bright)]"
-        : "border-[var(--gv-border)] bg-[var(--gv-surface)] text-neutral-300";
+        ? "border-(--gv-amber)/60 bg-(--gv-amber-glow) text-(--gv-amber-bright)"
+        : "border-(--gv-border) bg-(--gv-surface) text-neutral-300";
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--gv-border)] bg-[var(--gv-background)]/95 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-(--gv-border) bg-(--gv-background)/95 backdrop-blur-md">
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 lg:px-8">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--gv-amber)]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-(--gv-amber)">
             Guardian Vision · Operations Console
           </p>
           <h1 className="truncate text-lg font-semibold tracking-tight text-neutral-100">
@@ -87,17 +87,17 @@ export function HeaderClockAndStatus({
 
         <div className="flex flex-wrap items-center gap-2.5">
           <div
-            className="hidden sm:flex items-center gap-3 rounded-lg border border-[var(--gv-border)] bg-[var(--gv-surface)] px-3 py-1.5 text-xs text-neutral-300"
+            className="hidden sm:flex items-center gap-3 rounded-lg border border-(--gv-border) bg-(--gv-surface) px-3 py-1.5 text-xs text-neutral-300"
             aria-label="Live operational clocks"
           >
             <span className="font-mono text-neutral-400">{clock.utcDate}</span>
             <span className="h-3 w-px bg-white/10" />
             <span className="font-mono">
-              <span className="text-[var(--gv-amber)]">UTC</span> {clock.utcTime}
+              <span className="text-(--gv-amber)">UTC</span> {clock.utcTime}
             </span>
             <span className="h-3 w-px bg-white/10" />
             <span className="font-mono">
-              <span className="text-[var(--gv-amber-bright)]">IST</span> {clock.istTime}
+              <span className="text-(--gv-amber-bright)">IST</span> {clock.istTime}
             </span>
           </div>
 
@@ -117,7 +117,7 @@ export function HeaderClockAndStatus({
               aria-expanded={popoverOpen}
               aria-controls="engine-health-popover"
               onClick={() => setPopoverOpen((prev) => !prev)}
-              className="flex items-center gap-2 rounded-lg border border-[var(--gv-border)] bg-[var(--gv-surface)] px-3 py-1.5 text-xs font-medium text-neutral-200 transition hover:border-[var(--gv-amber)]/60"
+              className="flex items-center gap-2 rounded-lg border border-(--gv-border) bg-(--gv-surface) px-3 py-1.5 text-xs font-medium text-neutral-200 transition hover:border-(--gv-amber)/60"
             >
               <span className={`h-2 w-2 rounded-full ${engineDotClass}`} />
               <span>Engine: {engineStatus}</span>
@@ -131,10 +131,10 @@ export function HeaderClockAndStatus({
                 id="engine-health-popover"
                 role="dialog"
                 aria-label="Engine health details"
-                className="absolute right-0 mt-2 w-72 rounded-xl border border-[var(--gv-border)] bg-[var(--gv-surface-elevated)] p-4 text-xs shadow-2xl"
+                className="absolute right-0 mt-2 w-72 rounded-xl border border-(--gv-border) bg-(--gv-surface-elevated) p-4 text-xs shadow-2xl"
               >
-                <div className="mb-3 flex items-center justify-between border-b border-[var(--gv-border)] pb-2">
-                  <span className="font-semibold uppercase tracking-widest text-[var(--gv-amber)]">
+                <div className="mb-3 flex items-center justify-between border-b border-(--gv-border) pb-2">
+                  <span className="font-semibold uppercase tracking-widest text-(--gv-amber)">
                     Engine Health
                   </span>
                   <span className="font-mono text-[11px] text-neutral-400">{engineStatus}</span>
@@ -172,7 +172,7 @@ export function HeaderClockAndStatus({
             )}
           </div>
 
-          <div className="flex items-center gap-2.5 rounded-lg border border-[var(--gv-border)] bg-[var(--gv-surface)] px-3 py-1.5 text-xs">
+          <div className="flex items-center gap-2.5 rounded-lg border border-(--gv-border) bg-(--gv-surface) px-3 py-1.5 text-xs">
             <div className="text-right leading-tight">
               <p className="font-medium text-neutral-100">{operator.name}</p>
               <p className="text-[11px] text-neutral-400">{operator.email}</p>
@@ -180,7 +180,7 @@ export function HeaderClockAndStatus({
             <button
               type="button"
               onClick={onLogout}
-              className="rounded-md border border-[var(--gv-border)] bg-[var(--gv-background-secondary)] px-2.5 py-1 text-xs font-medium text-neutral-300 transition hover:border-[var(--gv-amber)]/60 hover:text-[var(--gv-amber)]"
+              className="rounded-md border border-(--gv-border) bg-(--gv-background-secondary) px-2.5 py-1 text-xs font-medium text-neutral-300 transition hover:border-(--gv-amber)/60 hover:text-(--gv-amber)"
             >
               Sign out
             </button>

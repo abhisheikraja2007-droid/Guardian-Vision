@@ -153,7 +153,7 @@ export function VideoAnalyzer({
   const progressPct = duration > 0 ? Math.min(100, Math.round((currentTime / duration) * 100)) : 0;
 
   return (
-    <div className="space-y-4 rounded-xl border border-[var(--gv-border)] bg-[var(--gv-background-secondary)] p-4">
+    <div className="space-y-4 rounded-xl border border-(--gv-border) bg-(--gv-background-secondary) p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-neutral-100">Video Upload Analysis (.mp4)</h3>
@@ -162,7 +162,7 @@ export function VideoAnalyzer({
           </p>
         </div>
 
-        <label className="cursor-pointer rounded-lg border border-[var(--gv-amber)]/50 bg-[var(--gv-amber-glow)] px-3.5 py-2 text-xs font-semibold text-[var(--gv-amber-bright)] transition hover:bg-[var(--gv-amber)]/20">
+        <label className="cursor-pointer rounded-lg border border-(--gv-amber)/50 bg-(--gv-amber-glow) px-3.5 py-2 text-xs font-semibold text-(--gv-amber-bright) transition hover:bg-(--gv-amber)/20">
           <span>{fileName ? "Change MP4" : "Select MP4 Video"}</span>
           <input
             type="file"
@@ -174,7 +174,7 @@ export function VideoAnalyzer({
       </div>
 
       {fileError && (
-        <p className="rounded-lg border border-[var(--gv-critical)]/40 bg-[var(--gv-critical)]/10 px-3 py-2 text-xs text-red-300" role="alert">
+        <p className="rounded-lg border border-(--gv-critical)/40 bg-(--gv-critical)/10 px-3 py-2 text-xs text-red-300" role="alert">
           {fileError}
         </p>
       )}
@@ -189,7 +189,7 @@ export function VideoAnalyzer({
             onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
             onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime || 0)}
             onEnded={() => sampler.stop()}
-            className="max-h-64 w-full rounded-lg border border-[var(--gv-border)] bg-black object-contain"
+            className="max-h-64 w-full rounded-lg border border-(--gv-border) bg-black object-contain"
           />
 
           <div className="space-y-1.5">
@@ -201,7 +201,7 @@ export function VideoAnalyzer({
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
               <div
-                className="h-full bg-[var(--gv-amber)] transition-all"
+                className="h-full bg-(--gv-amber) transition-all"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
@@ -213,7 +213,7 @@ export function VideoAnalyzer({
                 <button
                   type="button"
                   onClick={() => void handleStart()}
-                  className="rounded-lg bg-[var(--gv-amber)] px-3.5 py-1.5 text-xs font-semibold text-[#1a120b] transition hover:bg-[var(--gv-amber-bright)]"
+                  className="rounded-lg bg-(--gv-amber) px-3.5 py-1.5 text-xs font-semibold text-[#1a120b] transition hover:bg-(--gv-amber-bright)"
                 >
                   Start Analysis
                 </button>
@@ -221,7 +221,7 @@ export function VideoAnalyzer({
                 <button
                   type="button"
                   onClick={handlePause}
-                  className="rounded-lg border border-[var(--gv-amber)]/60 bg-[var(--gv-amber-glow)] px-3.5 py-1.5 text-xs font-semibold text-[var(--gv-amber-bright)] transition"
+                  className="rounded-lg border border-(--gv-amber)/60 bg-(--gv-amber-glow) px-3.5 py-1.5 text-xs font-semibold text-(--gv-amber-bright) transition"
                 >
                   Pause
                 </button>
@@ -229,7 +229,7 @@ export function VideoAnalyzer({
               <button
                 type="button"
                 onClick={handleStop}
-                className="rounded-lg border border-[var(--gv-border)] bg-[var(--gv-surface)] px-3 py-1.5 text-xs font-medium text-neutral-300 hover:border-[var(--gv-amber)]/50"
+                className="rounded-lg border border-(--gv-border) bg-(--gv-surface) px-3 py-1.5 text-xs font-medium text-neutral-300 hover:border-(--gv-amber)/50"
               >
                 Stop
               </button>
@@ -246,11 +246,11 @@ export function VideoAnalyzer({
                 onChange={(e) => onIntervalChange(Number(e.target.value))}
                 className="h-1.5 w-24 accent-[#d99b66]"
               />
-              <span className="w-14 text-right font-mono text-[var(--gv-amber-bright)]">{intervalMs} ms</span>
+              <span className="w-14 text-right font-mono text-(--gv-amber-bright)">{intervalMs} ms</span>
             </label>
           </div>
 
-          <div className="flex flex-wrap gap-4 border-t border-[var(--gv-border)] pt-2.5 text-xs text-neutral-400">
+          <div className="flex flex-wrap gap-4 border-t border-(--gv-border) pt-2.5 text-xs text-neutral-400">
             <span>
               Frames Analyzed: <strong className="font-mono text-neutral-200">{sampler.stats.framesAnalyzed}</strong>
             </span>
@@ -259,7 +259,7 @@ export function VideoAnalyzer({
             </span>
             <span>
               Pipeline:{" "}
-              <strong className={sampler.stats.isInFlight ? "text-[var(--gv-amber-bright)]" : "text-neutral-300"}>
+              <strong className={sampler.stats.isInFlight ? "text-(--gv-amber-bright)" : "text-neutral-300"}>
                 {sampler.stats.isInFlight ? "Analyzing frame..." : sampler.stats.isSampling ? "Active" : "Idle"}
               </strong>
             </span>

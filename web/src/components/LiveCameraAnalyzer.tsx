@@ -121,7 +121,7 @@ export function LiveCameraAnalyzer({
   };
 
   return (
-    <div className="space-y-4 rounded-xl border border-[var(--gv-border)] bg-[var(--gv-background-secondary)] p-4">
+    <div className="space-y-4 rounded-xl border border-(--gv-border) bg-(--gv-background-secondary) p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-neutral-100">Live Camera Feed</h3>
@@ -135,7 +135,7 @@ export function LiveCameraAnalyzer({
             <button
               type="button"
               onClick={() => void handleStartCamera()}
-              className="rounded-lg bg-[var(--gv-amber)] px-3.5 py-2 text-xs font-semibold text-[#1a120b] transition hover:bg-[var(--gv-amber-bright)]"
+              className="rounded-lg bg-(--gv-amber) px-3.5 py-2 text-xs font-semibold text-[#1a120b] transition hover:bg-(--gv-amber-bright)"
             >
               Start Camera
             </button>
@@ -145,7 +145,7 @@ export function LiveCameraAnalyzer({
                 <button
                   type="button"
                   onClick={() => sampler.stop()}
-                  className="rounded-lg border border-[var(--gv-amber)]/60 bg-[var(--gv-amber-glow)] px-3.5 py-1.5 text-xs font-semibold text-[var(--gv-amber-bright)] transition"
+                  className="rounded-lg border border-(--gv-amber)/60 bg-(--gv-amber-glow) px-3.5 py-1.5 text-xs font-semibold text-(--gv-amber-bright) transition"
                 >
                   Pause Analysis
                 </button>
@@ -153,7 +153,7 @@ export function LiveCameraAnalyzer({
                 <button
                   type="button"
                   onClick={() => sampler.start()}
-                  className="rounded-lg bg-[var(--gv-amber)] px-3.5 py-1.5 text-xs font-semibold text-[#1a120b] transition hover:bg-[var(--gv-amber-bright)]"
+                  className="rounded-lg bg-(--gv-amber) px-3.5 py-1.5 text-xs font-semibold text-[#1a120b] transition hover:bg-(--gv-amber-bright)"
                 >
                   Resume Analysis
                 </button>
@@ -161,7 +161,7 @@ export function LiveCameraAnalyzer({
               <button
                 type="button"
                 onClick={stopCamera}
-                className="rounded-lg border border-[var(--gv-critical)]/50 bg-[var(--gv-critical)]/15 px-3 py-1.5 text-xs font-semibold text-red-300 transition hover:bg-[var(--gv-critical)]/25"
+                className="rounded-lg border border-(--gv-critical)/50 bg-(--gv-critical)/15 px-3 py-1.5 text-xs font-semibold text-red-300 transition hover:bg-(--gv-critical)/25"
               >
                 Stop Camera
               </button>
@@ -171,7 +171,7 @@ export function LiveCameraAnalyzer({
       </div>
 
       {cameraError && (
-        <p className="rounded-lg border border-[var(--gv-critical)]/40 bg-[var(--gv-critical)]/10 px-3 py-2 text-xs text-red-300" role="alert">
+        <p className="rounded-lg border border-(--gv-critical)/40 bg-(--gv-critical)/10 px-3 py-2 text-xs text-red-300" role="alert">
           {cameraError}
         </p>
       )}
@@ -180,7 +180,7 @@ export function LiveCameraAnalyzer({
         ref={videoRef}
         playsInline
         muted
-        className={`max-h-64 w-full rounded-lg border border-[var(--gv-border)] bg-black object-contain ${
+        className={`max-h-64 w-full rounded-lg border border-(--gv-border) bg-black object-contain ${
           cameraActive ? "block" : "hidden"
         }`}
       />
@@ -199,7 +199,7 @@ export function LiveCameraAnalyzer({
                 onChange={(e) => onIntervalChange(Number(e.target.value))}
                 className="h-1.5 w-24 accent-[#d99b66]"
               />
-              <span className="w-14 text-right font-mono text-[var(--gv-amber-bright)]">{intervalMs} ms</span>
+              <span className="w-14 text-right font-mono text-(--gv-amber-bright)">{intervalMs} ms</span>
             </label>
 
             <div className="flex flex-wrap gap-4 text-xs text-neutral-400">

@@ -66,7 +66,7 @@ export function LiveSessionAnalytics({
   return (
     <section
       aria-label="Live Session Trend and History"
-      className="space-y-5 rounded-2xl border border-[var(--gv-border)] bg-[var(--gv-surface)] p-5"
+      className="space-y-5 rounded-2xl border border-(--gv-border) bg-(--gv-surface) p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -82,7 +82,7 @@ export function LiveSessionAnalytics({
           <button
             type="button"
             onClick={onClearSession}
-            className="rounded-lg border border-[var(--gv-border)] bg-[var(--gv-surface-elevated)] px-3 py-1.5 text-xs font-medium text-neutral-300 transition hover:border-[var(--gv-amber)]/50 hover:text-[var(--gv-amber)]"
+            className="rounded-lg border border-(--gv-border) bg-(--gv-surface-elevated) px-3 py-1.5 text-xs font-medium text-neutral-300 transition hover:border-(--gv-amber)/50 hover:text-(--gv-amber)"
           >
             Reset Session
           </button>
@@ -109,13 +109,13 @@ export function LiveSessionAnalytics({
         />
       </div>
 
-      <div className="rounded-xl border border-[var(--gv-border)] bg-[var(--gv-background-secondary)] p-4">
+      <div className="rounded-xl border border-(--gv-border) bg-(--gv-background-secondary) p-4">
         <div className="mb-2 flex items-center justify-between text-xs text-neutral-400">
-          <span className="font-medium uppercase tracking-wider text-[var(--gv-amber)]">
+          <span className="font-medium uppercase tracking-wider text-(--gv-amber)">
             Crowd Count Trend
           </span>
           {loading && <span className="text-neutral-300">Updating with latest frame...</span>}
-          {!loading && error && <span className="text-[var(--gv-critical)]">{error}</span>}
+          {!loading && error && <span className="text-(--gv-critical)">{error}</span>}
         </div>
 
         {!chartGeometry ? (
@@ -218,7 +218,7 @@ export function LiveSessionAnalytics({
         </div>
 
         {records.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[var(--gv-border)] bg-[var(--gv-background-secondary)] px-4 py-6 text-center text-xs text-neutral-500">
+          <div className="rounded-xl border border-dashed border-(--gv-border) bg-(--gv-background-secondary) px-4 py-6 text-center text-xs text-neutral-500">
             No analyzed frames in this session yet.
           </div>
         ) : (
@@ -235,8 +235,8 @@ export function LiveSessionAnalytics({
                     onClick={() => onSelectFrame(rec)}
                     className={`w-32 shrink-0 overflow-hidden rounded-xl border text-left transition ${
                       selected
-                        ? "border-[var(--gv-amber)] bg-[var(--gv-amber-glow)]"
-                        : "border-[var(--gv-border)] bg-[var(--gv-background-secondary)] hover:border-[var(--gv-amber)]/50"
+                        ? "border-(--gv-amber) bg-(--gv-amber-glow)"
+                        : "border-(--gv-border) bg-(--gv-background-secondary) hover:border-(--gv-amber)/50"
                     }`}
                   >
                     <div className="aspect-video w-full bg-black">
@@ -253,7 +253,7 @@ export function LiveSessionAnalytics({
                       )}
                     </div>
                     <div className="space-y-0.5 p-2 text-[11px]">
-                      <p className="font-mono font-semibold text-[var(--gv-amber-bright)]">
+                      <p className="font-mono font-semibold text-(--gv-amber-bright)">
                         {rec.count !== null ? `${rec.count} ppl` : "—"}
                       </p>
                       <p className="truncate font-mono text-[10px] text-neutral-500">
@@ -272,7 +272,7 @@ export function LiveSessionAnalytics({
 
 function StatTile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-[var(--gv-border)] bg-[var(--gv-background-secondary)] px-3 py-2.5">
+    <div className="rounded-xl border border-(--gv-border) bg-(--gv-background-secondary) px-3 py-2.5">
       <p className="text-[10px] uppercase tracking-wider text-neutral-500">{label}</p>
       <p className="mt-1 font-mono text-sm font-semibold text-neutral-100">{value}</p>
     </div>

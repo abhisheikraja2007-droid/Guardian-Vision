@@ -53,8 +53,8 @@ export function LiveAlertBanner({
         role="status"
         className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 ${
           isCritical
-            ? "border-[var(--gv-critical)]/60 bg-[var(--gv-critical)]/10 text-red-100"
-            : "border-[var(--gv-amber)]/60 bg-[var(--gv-amber-glow)] text-neutral-100"
+            ? "border-(--gv-critical)/60 bg-(--gv-critical)/10 text-red-100"
+            : "border-(--gv-amber)/60 bg-(--gv-amber-glow) text-neutral-100"
         }`}
       >
         <div className="space-y-0.5 text-xs">
@@ -62,8 +62,8 @@ export function LiveAlertBanner({
             <span
               className={`rounded px-2 py-0.5 font-semibold uppercase tracking-wide ${
                 isCritical
-                  ? "bg-[var(--gv-critical)] text-white"
-                  : "bg-[var(--gv-amber)] text-[#1a120b]"
+                  ? "bg-(--gv-critical) text-white"
+                  : "bg-(--gv-amber) text-[#1a120b]"
               }`}
             >
               {alert.level} Alert
@@ -83,14 +83,14 @@ export function LiveAlertBanner({
           <button
             type="button"
             onClick={() => setModalOpen(true)}
-            className="rounded-lg bg-[var(--gv-amber)] px-3.5 py-1.5 text-xs font-semibold text-[#1a120b] transition hover:bg-[var(--gv-amber-bright)]"
+            className="rounded-lg bg-(--gv-amber) px-3.5 py-1.5 text-xs font-semibold text-[#1a120b] transition hover:bg-(--gv-amber-bright)"
           >
             Log Incident
           </button>
           <button
             type="button"
             onClick={onDismiss}
-            className="rounded-lg border border-[var(--gv-border)] bg-[var(--gv-surface)] px-3 py-1.5 text-xs font-medium text-neutral-300 transition hover:border-[var(--gv-amber)]/50"
+            className="rounded-lg border border-(--gv-border) bg-(--gv-surface) px-3 py-1.5 text-xs font-medium text-neutral-300 transition hover:border-(--gv-amber)/50"
           >
             Dismiss
           </button>
@@ -106,7 +106,7 @@ export function LiveAlertBanner({
         >
           <form
             onSubmit={handleSubmit}
-            className="w-full max-w-md space-y-4 rounded-2xl border border-[var(--gv-border)] bg-[var(--gv-surface)] p-5 shadow-2xl"
+            className="w-full max-w-md space-y-4 rounded-2xl border border-(--gv-border) bg-(--gv-surface) p-5 shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold text-neutral-100">Log Safety Incident</h3>
@@ -119,7 +119,7 @@ export function LiveAlertBanner({
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 rounded-lg border border-[var(--gv-border)] bg-[var(--gv-background-secondary)] p-3 text-xs">
+            <div className="grid grid-cols-2 gap-2 rounded-lg border border-(--gv-border) bg-(--gv-background-secondary) p-3 text-xs">
               <div>
                 <span className="text-neutral-400">Level</span>
                 <p className="font-semibold text-neutral-100">{alert.level}</p>
@@ -130,7 +130,7 @@ export function LiveAlertBanner({
               </div>
               <div>
                 <span className="text-neutral-400">Crowd Count</span>
-                <p className="font-mono text-[var(--gv-amber-bright)]">{alert.count}</p>
+                <p className="font-mono text-(--gv-amber-bright)">{alert.count}</p>
               </div>
               <div>
                 <span className="text-neutral-400">Threshold</span>
@@ -153,12 +153,12 @@ export function LiveAlertBanner({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Describe crowd congestion location, gate status, or dispatch action..."
-                className="w-full rounded-lg border border-[var(--gv-border)] bg-[var(--gv-background-secondary)] px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-600 focus:border-[var(--gv-amber)] focus:outline-none"
+                className="w-full rounded-lg border border-(--gv-border) bg-(--gv-background-secondary) px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-600 focus:border-(--gv-amber) focus:outline-none"
               />
             </label>
 
             {submitError && (
-              <p className="text-xs text-[var(--gv-critical)]" role="alert">
+              <p className="text-xs text-(--gv-critical)" role="alert">
                 {submitError}
               </p>
             )}
@@ -167,14 +167,14 @@ export function LiveAlertBanner({
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded-lg border border-[var(--gv-border)] bg-[var(--gv-surface-elevated)] px-3.5 py-2 text-xs font-medium text-neutral-300 hover:border-[var(--gv-amber)]/50"
+                className="rounded-lg border border-(--gv-border) bg-(--gv-surface-elevated) px-3.5 py-2 text-xs font-medium text-neutral-300 hover:border-(--gv-amber)/50"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="rounded-lg bg-[var(--gv-amber)] px-4 py-2 text-xs font-semibold text-[#1a120b] transition hover:bg-[var(--gv-amber-bright)] disabled:opacity-60"
+                className="rounded-lg bg-(--gv-amber) px-4 py-2 text-xs font-semibold text-[#1a120b] transition hover:bg-(--gv-amber-bright) disabled:opacity-60"
               >
                 {submitting ? "Saving..." : "Save Incident"}
               </button>

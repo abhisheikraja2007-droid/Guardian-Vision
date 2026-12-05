@@ -35,15 +35,15 @@ export function ThresholdConfiguration({
 
   const statusPillClass =
     evaluation.level === "Critical"
-      ? "border-[var(--gv-critical)]/50 bg-[var(--gv-critical)]/15 text-red-300"
+      ? "border-(--gv-critical)/50 bg-(--gv-critical)/15 text-red-300"
       : evaluation.level === "Elevated"
-        ? "border-[var(--gv-amber)]/60 bg-[var(--gv-amber-glow)] text-[var(--gv-amber-bright)]"
+        ? "border-(--gv-amber)/60 bg-(--gv-amber-glow) text-(--gv-amber-bright)"
         : evaluation.level === "Normal"
-          ? "border-[var(--gv-online)]/50 bg-[var(--gv-online)]/15 text-emerald-300"
-          : "border-[var(--gv-border)] bg-[var(--gv-background-secondary)] text-neutral-400";
+          ? "border-(--gv-online)/50 bg-(--gv-online)/15 text-emerald-300"
+          : "border-(--gv-border) bg-(--gv-background-secondary) text-neutral-400";
 
   return (
-    <div className="rounded-2xl border border-[var(--gv-border)] bg-[var(--gv-surface)] p-4">
+    <div className="rounded-2xl border border-(--gv-border) bg-(--gv-surface) p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
@@ -51,7 +51,7 @@ export function ThresholdConfiguration({
           aria-expanded={expanded}
           className="flex items-center gap-2.5 text-left"
         >
-          <span className="text-xs font-mono text-[var(--gv-amber)]">
+          <span className="text-xs font-mono text-(--gv-amber)">
             {expanded ? "▾" : "▸"}
           </span>
           <div>
@@ -75,8 +75,8 @@ export function ThresholdConfiguration({
             onClick={onToggleMute}
             className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
               isMuted
-                ? "border-[var(--gv-border)] bg-[var(--gv-background-secondary)] text-neutral-300 hover:border-[var(--gv-amber)]/50"
-                : "border-[var(--gv-amber)]/60 bg-[var(--gv-amber-glow)] text-[var(--gv-amber-bright)]"
+                ? "border-(--gv-border) bg-(--gv-background-secondary) text-neutral-300 hover:border-(--gv-amber)/50"
+                : "border-(--gv-amber)/60 bg-(--gv-amber-glow) text-(--gv-amber-bright)"
             }`}
           >
             {isMuted ? "Audio Muted" : "Audio Armed"}
@@ -85,10 +85,10 @@ export function ThresholdConfiguration({
       </div>
 
       {expanded && (
-        <div className="mt-4 space-y-3 border-t border-[var(--gv-border)] pt-4">
+        <div className="mt-4 space-y-3 border-t border-(--gv-border) pt-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <label className="block space-y-1 text-xs">
-              <span className="font-medium text-[var(--gv-amber)]">Elevated Threshold (count)</span>
+              <span className="font-medium text-(--gv-amber)">Elevated Threshold (count)</span>
               <input
                 type="number"
                 min={1}
@@ -101,7 +101,7 @@ export function ThresholdConfiguration({
                     elevatedThreshold: parseInputNumber(e.target.value),
                   })
                 }
-                className="w-full rounded-lg border border-[var(--gv-border)] bg-[var(--gv-background-secondary)] px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-600 focus:border-[var(--gv-amber)] focus:outline-none"
+                className="w-full rounded-lg border border-(--gv-border) bg-(--gv-background-secondary) px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-600 focus:border-(--gv-amber) focus:outline-none"
               />
             </label>
 
@@ -119,7 +119,7 @@ export function ThresholdConfiguration({
                     criticalThreshold: parseInputNumber(e.target.value),
                   })
                 }
-                className="w-full rounded-lg border border-[var(--gv-border)] bg-[var(--gv-background-secondary)] px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-600 focus:border-[var(--gv-amber)] focus:outline-none"
+                className="w-full rounded-lg border border-(--gv-border) bg-(--gv-background-secondary) px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-600 focus:border-(--gv-amber) focus:outline-none"
               />
             </label>
 
@@ -127,7 +127,7 @@ export function ThresholdConfiguration({
               <span className="font-medium text-neutral-300">
                 Video / Camera Interval ({samplingIntervalMs} ms)
               </span>
-              <div className="flex h-[38px] items-center gap-2 rounded-lg border border-[var(--gv-border)] bg-[var(--gv-background-secondary)] px-3">
+              <div className="flex h-[38px] items-center gap-2 rounded-lg border border-(--gv-border) bg-(--gv-background-secondary) px-3">
                 <input
                   type="range"
                   min={500}
@@ -142,7 +142,7 @@ export function ThresholdConfiguration({
           </div>
 
           {!validation.valid && validation.error ? (
-            <p className="text-xs text-[var(--gv-critical)]" role="alert">
+            <p className="text-xs text-(--gv-critical)" role="alert">
               {validation.error}
             </p>
           ) : (
