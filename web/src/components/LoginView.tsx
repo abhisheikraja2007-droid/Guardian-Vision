@@ -213,17 +213,17 @@ export default function LoginView({ onSuccess }: LoginViewProps) {
 
         <section
           aria-label="Guardian Vision 3D Robot"
-          className="relative flex h-full min-h-[500px] w-full items-center justify-center overflow-hidden rounded-3xl"
+          className="relative flex h-[540px] w-full items-center justify-center overflow-hidden rounded-3xl lg:h-[640px]"
         >
           {webglReady === false || splineFailed ? (
             fallbackVisual
           ) : webglReady === true ? (
             <SplineErrorBoundary fallback={fallbackVisual}>
-              <div className="h-full min-h-[500px] w-full">
+              <div className="h-[620px] w-full origin-top translate-y-12 scale-[1.55] lg:translate-y-16 lg:scale-[1.65] [&_a]:hidden">
                 <SplineScene
                   scene={SPLINE_SCENE_URL}
                   onError={() => setSplineFailed(true)}
-                  className="h-full min-h-[500px] w-full"
+                  className="h-full w-full"
                 />
               </div>
             </SplineErrorBoundary>
