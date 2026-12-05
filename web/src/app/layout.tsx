@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "CrowdFlux-Net | Physics-Grounded Crowd Forecasting",
-  description: "Crowd density estimation, bidirectional continuity flow, and multi-horizon physical-state forecasting.",
+  title: "Guardian Vision | Crowd Safety Operations",
+  description: "Operator crowd-density monitoring, heatmap analysis, and safety status console.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-[#0B0F17] text-slate-100 antialiased">{children}</body>
+      <body className="min-h-screen bg-[#050505] text-white antialiased">{children}</body>
     </html>
   );
 }
